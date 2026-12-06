@@ -75,6 +75,25 @@ class Cita {
     }
     return DURACION_MINUTOS[tipo];
   }
+
+  /**
+   * Comprobación en la que se apoyan RN-11 (el veterinario no tiene dos citas a la vez) y
+   * RN-02 (el quirófano no tiene dos cirugías a la vez). Como el fin no forma parte de la
+   * franja, una cita que acaba a las 10:20 y otra que empieza a las 10:20 no se solapan.
+   *
+   * @param {Cita} otra Otra cita.
+   * @returns {boolean} true si las dos citas comparten algún instante.
+   */
+  solapaCon(otra) {
+    return new Date(this.inicio) < new Date(otra.fin) && new Date(otra.inicio) < new Date(this.fin);
+  }
+
+  /**
+   * @returns {boolean} true si la cita ocupa el quirófano: solo las cirugías (RN-02).
+   */
+  usaQuirofano() {
+    return this.tipo === TipoCita.CIRUGIA;
+  }
 }
 
 module.exports = { Cita, TipoCita, EstadoCita };
