@@ -51,3 +51,40 @@ describe('HU-01 · Cita (dominio)', () => {
     expect(cita.fin).toBe('2026-11-20T10:15:00');
   });
 });
+
+// 2. Valores límite de la franja [inicio, fin): el fin no forma parte de la cita (RN-11 y RN-02).
+describe('HU-01 · Cita: solape de franjas (dominio)', () => {
+  test.each([
+    ['09:40', false],
+    ['09:41', true],
+    ['10:00', true],
+    ['10:19', true],
+    ['10:20', false],
+  ])('HU-01 RN-11 · una consulta a las %s frente a otra de 10:00 a 10:20: se solapan = %s', (hora, seSolapan) => {
+    const citada = new Cita(datosCita());
+    const nueva = new Cita(datosCita({ inicio: `2026-11-20T${hora}:00` }));
+
+    expect(nueva.solapaCon(citada)).toBe(seSolapan);
+  });
+
+  test.each([
+    ['08:00', false],
+    ['10:00', true],
+    ['11:00', false],
+  ])('HU-01 RN-02 · una cirugía de 60 min a las %s frente al quirófano ocupado de 9:00 a 11:00: se solapan = %s', (hora, seSolapan) => {
+    const ocupaQuirofano = new Cita(datosCita({ tipo: TipoCita.CIRUGIA, inicio: '2026-11-20T09:00:00', duracion: 120 }));
+    const nueva = new Cita(datosCita({ tipo: TipoCita.CIRUGIA, inicio: `2026-11-20T${hora}:00`, duracion: 60 }));
+
+    expect(nueva.solapaCon(ocupaQuirofano)).toBe(seSolapan);
+  });
+
+  test.each([
+    [TipoCita.CIRUGIA, 60, true],
+    [TipoCita.CONSULTA, undefined, false],
+    [TipoCita.VACUNACION, undefined, false],
+  ])('HU-01 RN-02 · una cita de tipo %s (duración %s) usa el quirófano = %s', (tipo, duracion, usaQuirofano) => {
+    const cita = new Cita(datosCita({ tipo, duracion }));
+
+    expect(cita.usaQuirofano()).toBe(usaQuirofano);
+  });
+});
