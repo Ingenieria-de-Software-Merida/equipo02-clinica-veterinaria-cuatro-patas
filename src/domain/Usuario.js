@@ -1,9 +1,9 @@
 
-const PERFILES = Object.freeze({
+const PERFILES = {
   VETERINARIO: 'VETERINARIO',
   AUXILIAR: 'AUXILIAR',
   GERENTE: 'GERENTE',
-});
+};
 
 class Usuario {
   constructor({
@@ -15,8 +15,20 @@ class Usuario {
     especialidades = [],
     esJefe = false,
   }) {
-    if (!id || !nombre || !login || !hashClave) {
-      throw new Error('Faltan datos obligatorios del usuario');
+    if (!id) {
+      throw new Error('El usuario debe tener un id');
+    }
+
+    if (!nombre) {
+      throw new Error('El usuario debe tener un nombre');
+    }
+
+    if (!login) {
+      throw new Error('El usuario debe tener un login');
+    }
+
+    if (!hashClave) {
+      throw new Error('El usuario debe tener un hash de clave');
     }
 
     if (!Object.values(PERFILES).includes(perfil)) {
@@ -44,8 +56,8 @@ class Usuario {
     return this.perfil === perfil;
   }
 
-  puedeAtender(especie) {
-    return this.especialidades.includes(especie);
+  puedeAtender(especialidad) {
+    return this.especialidades.includes(especialidad);
   }
 }
 
