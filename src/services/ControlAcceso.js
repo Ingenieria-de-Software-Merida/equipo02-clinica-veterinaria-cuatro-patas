@@ -1,19 +1,19 @@
 
 const { PERFILES } = require('../domain/Usuario');
 
-const PERMISOS = Object.freeze({
+const PERMISOS = {
   'POST /citas': [PERFILES.AUXILIAR],
   'POST /administraciones': [PERFILES.VETERINARIO],
   'POST /hospitalizaciones': [PERFILES.VETERINARIO],
   'POST /facturas': [PERFILES.AUXILIAR],
-});
+};
 
 class ControlAcceso {
   constructor(usuarios = []) {
     this.usuarios = usuarios;
   }
 
-  buscarUsuario(id) {
+  obtenerUsuario(id) {
     return this.usuarios.find((usuario) => usuario.id === id);
   }
 
@@ -28,7 +28,9 @@ class ControlAcceso {
       return false;
     }
 
-    return perfilesPermitidos.includes(usuario.perfil);
+    return perfilesPermitidos.some((perfil) =>
+      usuario.tienePerfil(perfil)
+    );
   }
 }
 
