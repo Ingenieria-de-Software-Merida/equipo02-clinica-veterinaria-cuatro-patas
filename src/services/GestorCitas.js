@@ -1,7 +1,8 @@
 const { BusinessRuleError } = require('../domain/BusinessRuleError');
-const { Cita } = require('../domain/Cita');
+const { Cita, TipoCita } = require('../domain/Cita');
 const { PERFILES } = require('../domain/Usuario');
 const { ERRORES } = require('../errors');
+const { ResultadoGuardar } = require('../repositories/RepositorioCitas');
 
 /** Especialidad que necesita un veterinario para atender animales exóticos (RN-13). */
 const ESPECIALIDAD_EXOTICOS = 'EXOTICOS';
@@ -51,9 +52,21 @@ class GestorCitas {
    * @param {number} [peticion.duracion] Minutos; solo en una cirugía.
    * @param {string} peticion.origen TELEFONO, WEB o MOSTRADOR.
    * @returns {Cita} La cita guardada, con su veterinario y su franja.
+   * @throws {BusinessRuleError} ANIMAL_NO_EXISTE (404), FICHA_CERRADA (409),
+   *   DURACION_REQUERIDA (400), SIN_ESPECIALISTA (400), SIN_HUECO (409),
+   *   QUIROFANO_OCUPADO (409) u OCUPADA (409), en ese orden. Si rechaza, no guarda nada.
    */
   registrarCita({ idAnimal, tipo, inicio, duracion, origen }) {
     const animal = this.animales.findById(idAnimal);
+    if (!animal) {
+      rechazar(ERRORES.ANIMAL_NO_EXISTE);
+    }
+    if (!animal.estaAbierta()) {
+      rechazar(ERRORES.FICHA_CERRADA);
+    }
+    if (tipo === TipoCita.CIRUGIA && Cita.duracionPara(tipo, duracion) === null) {
+      rechazar(ERRORES.DURACION_REQUERIDA);
+    }
 
     const aptos = this.veterinariosAptos(animal);
     if (aptos.length === 0) {
@@ -62,8 +75,18 @@ class GestorCitas {
 
     const cita = new Cita({ idAnimal, tipo, inicio, duracion, origen });
     cita.idVeterinario = this.citas.veterinarioLibre(aptos.map((vet) => vet.id), cita);
+    if (!cita.idVeterinario) {
+      rechazar(ERRORES.SIN_HUECO);
+    }
 
-    return this.citas.guardar(cita).cita;
+    const { resultado, cita: guardada } = this.citas.guardar(cita);
+    if (resultado === ResultadoGuardar.QUIROFANO_OCUPADO) {
+      rechazar(ERRORES.QUIROFANO_OCUPADO);
+    }
+    if (resultado === ResultadoGuardar.OCUPADA) {
+      rechazar(ERRORES.OCUPADA);
+    }
+    return guardada;
   }
 }
 
