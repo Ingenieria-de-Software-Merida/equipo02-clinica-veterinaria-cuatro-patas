@@ -11,6 +11,49 @@ const ERRORES = {
     status: 403,
     reason: 'El perfil del usuario no tiene permiso para esta operación',
   },
+
+  // HU-01 · Registrar cita
+  ANIMAL_NO_EXISTE: {
+    code: 'ANIMAL_NO_EXISTE',
+    status: 404,
+    reason: 'No existe el animal indicado',
+  },
+
+  FICHA_CERRADA: {
+    code: 'FICHA_CERRADA',
+    status: 409,
+    reason: 'La ficha del animal está cerrada',
+  },
+
+  DURACION_REQUERIDA: {
+    code: 'DURACION_REQUERIDA',
+    status: 400,
+    reason: 'Una cirugía necesita la duración que indique el veterinario',
+  },
+
+  SIN_ESPECIALISTA: {
+    code: 'SIN_ESPECIALISTA',
+    status: 400,
+    reason: 'No hay ningún veterinario que pueda atender esta especie',
+  },
+
+  SIN_HUECO: {
+    code: 'SIN_HUECO',
+    status: 409,
+    reason: 'No hay ningún veterinario libre en esa franja',
+  },
+
+  OCUPADA: {
+    code: 'OCUPADA',
+    status: 409,
+    reason: 'El veterinario ya tiene una cita en esa franja',
+  },
+
+  QUIROFANO_OCUPADO: {
+    code: 'QUIROFANO_OCUPADO',
+    status: 409,
+    reason: 'El quirófano está ocupado en esa franja',
+  },
 };
 
 module.exports = { ERRORES };
