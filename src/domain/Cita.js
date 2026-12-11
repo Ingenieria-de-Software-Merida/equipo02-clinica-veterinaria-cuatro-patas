@@ -22,7 +22,7 @@ const EstadoCita = Object.freeze({
  * dura lo que indique el veterinario al citarla.
  */
 const DURACION_MINUTOS = Object.freeze({
-  [TipoCita.CONSULTA]: 20,
+  [TipoCita.CONSULTA]: 25,
   [TipoCita.VACUNACION]: 15,
 });
 
