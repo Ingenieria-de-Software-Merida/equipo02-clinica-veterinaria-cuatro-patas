@@ -20,6 +20,7 @@ class RepositorioHospitalizaciones {
     if (ocupado) {
       return 'BOX_OCUPADO';
     }
+    hospitalizacion.id = this.hospitalizaciones.length + 1;
     this.hospitalizaciones.push(hospitalizacion);
     return 'GUARDADA';
   }
