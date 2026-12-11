@@ -248,4 +248,63 @@ describe('HU-01 · Registrar cita (servicio)', () => {
     expect(error.message).toBe('No hay ningún veterinario que pueda atender esta especie');
     expect(citas.findAll()).toHaveLength(0);
   });
+
+  // 5. Rechazos: cada uno con su código HTTP y su texto, y sin guardar nada (SDD 2.4).
+  test('HU-01 · inválida · un animal que no existe se rechaza con 404', () => {
+    const { gestor, citas } = setUp();
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ idAnimal: 'nadie' })));
+
+    expect(error.status).toBe(404);
+    expect(error.message).toBe('No existe el animal indicado');
+    expect(citas.findAll()).toHaveLength(0);
+  });
+
+  test('HU-01 · inválida · un animal con la ficha cerrada se rechaza con 409', () => {
+    const { gestor, citas } = setUp({ animales: [animal({ id: 'toby', abierta: false })] });
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ idAnimal: 'toby' })));
+
+    expect(error.status).toBe(409);
+    expect(error.message).toBe('La ficha del animal está cerrada');
+    expect(citas.findAll()).toHaveLength(0);
+  });
+
+  test('HU-01 RN-12 · una cirugía sin duración se rechaza con 400', () => {
+    const { gestor, citas } = setUp();
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ tipo: TipoCita.CIRUGIA })));
+
+    expect(error.status).toBe(400);
+    expect(error.message).toBe('Una cirugía necesita la duración que indique el veterinario');
+    expect(citas.findAll()).toHaveLength(0);
+  });
+
+  test('HU-01 RN-11 · sin ningún veterinario libre en la franja se rechaza con 409', () => {
+    const { gestor, citas } = setUp({
+      usuarios: [VET_GENERAL],
+      citasIniciales: [{ ...peticion(), idVeterinario: 'vet-1' }],
+    });
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ inicio: '2026-11-20T10:10:00' })));
+
+    expect(error.status).toBe(409);
+    expect(error.message).toMatch(/^No hay ningún veterinario libre en esa franja/);
+    expect(citas.findAll()).toHaveLength(1);
+  });
+
+  test('HU-01 CA2 · una cirugía a las 10:00 con el quirófano ocupado de 9:00 a 11:00 se rechaza con 409', () => {
+    const { gestor, citas } = setUp({
+      usuarios: [VET_GENERAL, veterinario('vet-3')],
+      citasIniciales: [{
+        idAnimal: 'rex', idVeterinario: 'vet-3', tipo: TipoCita.CIRUGIA, origen: 'MOSTRADOR', inicio: '2026-11-20T09:00:00', duracion: 120,
+      }],
+    });
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ tipo: TipoCita.CIRUGIA, duracion: 60 })));
+
+    expect(error.status).toBe(409);
+    expect(error.message).toMatch(/^El quirófano está ocupado en esa franja/);
+    expect(citas.findAll()).toHaveLength(1);
+  });
 });
