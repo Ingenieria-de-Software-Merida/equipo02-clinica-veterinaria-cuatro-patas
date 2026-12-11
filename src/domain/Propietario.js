@@ -31,9 +31,12 @@ class Propietario {
   }
 
   elegirCanal(canal) {
-    if (!Object.values(CANALES_AVISO).includes(canal)) {
-      throw new Error('El canal de aviso no es válido');
+    if (canal === 'CORREO' && !this.correo) {
+      throw new Error('No se puede elegir CORREO sin una dirección de correo');
     }
+
+    this.canalAviso = canal;
+  }
 
     this.canalAviso = canal;
   }
