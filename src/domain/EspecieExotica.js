@@ -1,0 +1,8 @@
+
+const ESPECIES_EXOTICAS = {
+  IGUANA: 'IGUANA',
+  SERPIENTE: 'SERPIENTE',
+  TORTUGA: 'TORTUGA',
+};
+
+module.exports = { ESPECIES_EXOTICAS };
