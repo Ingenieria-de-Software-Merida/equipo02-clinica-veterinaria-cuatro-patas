@@ -38,9 +38,6 @@ class Propietario {
     this.canalAviso = canal;
   }
 
-    this.canalAviso = canal;
-  }
-
   tienePlanAlDia() {
     return this.planSaludAlDia;
   }
