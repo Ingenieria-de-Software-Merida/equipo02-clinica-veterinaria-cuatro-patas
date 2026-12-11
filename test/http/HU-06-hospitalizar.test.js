@@ -27,7 +27,7 @@ describe('HU-06 · POST /hospitalizaciones', () => {
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
-      idHospitalizacion: 8, idAnimal: 'luna', numeroBox: 8, fechaIngreso: '2026-12-10T10:00:00.000Z',
+      idHospitalizacion: 8, idAnimal: 'luna', numeroBox: 8, fechaIngreso: '2026-12-10',
     });
   });
 
