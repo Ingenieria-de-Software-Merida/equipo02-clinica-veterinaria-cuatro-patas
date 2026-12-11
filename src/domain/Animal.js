@@ -1,6 +1,5 @@
 
 const { ESPECIES_EXOTICAS } = require('./EspecieExotica');
-
 const ESTADOS_FICHA = {
   ABIERTA: 'ABIERTA',
   CERRADA: 'CERRADA',
@@ -18,7 +17,8 @@ class Animal {
     chip = null,
     estadoFicha = ESTADOS_FICHA.ABIERTA,
     fechaCierre = null,
-    propietarios,
+    propietarioResponsable,
+    custodiaCompartida = null,
     historial = [],
   }) {
     if (!id || !nombre || !especie || !raza ||
@@ -26,13 +26,16 @@ class Animal {
       throw new Error('Faltan datos obligatorios del animal');
     }
 
-    if (!Array.isArray(propietarios) ||
-        propietarios.length < 1 || propietarios.length > 2) {
-      throw new Error('El animal debe tener entre 1 y 2 propietarios');
+    if (!propietarioResponsable) {
+      throw new Error('El animal debe tener un propietario responsable');
     }
 
     if (!Object.values(ESTADOS_FICHA).includes(estadoFicha)) {
       throw new Error('Estado de ficha no válido');
+    }
+
+    if (!Array.isArray(historial)) {
+      throw new Error('El historial debe ser una lista');
     }
 
     this.id = id;
@@ -45,7 +48,8 @@ class Animal {
     this.chip = chip;
     this.estadoFicha = estadoFicha;
     this.fechaCierre = fechaCierre ? new Date(fechaCierre) : null;
-    this.propietarios = [...propietarios];
+    this.propietarioResponsable = propietarioResponsable;
+    this.custodiaCompartida = custodiaCompartida;
     this.historial = [...historial];
   }
 
@@ -80,7 +84,7 @@ class Animal {
       throw new Error('No se puede cambiar el propietario de una ficha cerrada');
     }
 
-    this.propietarios = [nuevo];
+    this.propietarioResponsable = nuevo;
   }
 
   anadirEntrada(entrada) {
