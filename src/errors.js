@@ -54,6 +54,13 @@ const ERRORES = {
     status: 409,
     reason: 'El quirófano está ocupado en esa franja',
   },
+
+  // HU-06 · Ingresar un animal en un box libre
+  SIN_BOX_LIBRE: {
+    code: 'SIN_BOX_LIBRE',
+    status: 409,
+    reason: 'No hay ningún box libre',
+  },
 };
 
 module.exports = { ERRORES };
