@@ -10,11 +10,17 @@ describe('ControlAcceso', () => {
   beforeEach(() => {
     auxiliar = new Usuario({
       id: 'aux-1',
+      nombre: 'aux-1',
+      login: 'aux-1',
+      hashClave: 'hash',
       perfil: PERFILES.AUXILIAR,
     });
 
     veterinario = new Usuario({
       id: 'vet-1',
+      nombre: 'vet-1',
+      login: 'vet-1',
+      hashClave: 'hash',
       perfil: PERFILES.VETERINARIO,
     });
 

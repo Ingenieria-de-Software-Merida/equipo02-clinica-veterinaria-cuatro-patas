@@ -5,6 +5,9 @@ describe('Usuario', () => {
   test('crea un usuario veterinario', () => {
     const usuario = new Usuario({
       id: 'vet-1',
+      nombre: 'vet-1',
+      login: 'vet-1',
+      hashClave: 'hash',
       perfil: PERFILES.VETERINARIO,
       especialidades: ['exóticos'],
     });
@@ -17,6 +20,9 @@ describe('Usuario', () => {
   test('rechaza un perfil no válido', () => {
     expect(() => new Usuario({
       id: 'user-1',
+      nombre: 'user-1',
+      login: 'user-1',
+      hashClave: 'hash',
       perfil: 'OTRO',
     })).toThrow('El perfil del usuario no es válido');
   });
@@ -24,6 +30,9 @@ describe('Usuario', () => {
   test('comprueba el perfil', () => {
     const usuario = new Usuario({
       id: 'aux-1',
+      nombre: 'aux-1',
+      login: 'aux-1',
+      hashClave: 'hash',
       perfil: PERFILES.AUXILIAR,
     });
 
@@ -34,6 +43,9 @@ describe('Usuario', () => {
   test('comprueba las especialidades', () => {
     const usuario = new Usuario({
       id: 'vet-2',
+      nombre: 'vet-2',
+      login: 'vet-2',
+      hashClave: 'hash',
       perfil: PERFILES.VETERINARIO,
       especialidades: ['exóticos'],
     });
