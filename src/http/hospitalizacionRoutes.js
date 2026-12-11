@@ -14,7 +14,7 @@ function crearRutasHospitalizacion(gestor) {
       idHospitalizacion: hospitalizacion.id,
       idAnimal: hospitalizacion.idAnimal,
       numeroBox: hospitalizacion.numeroBox,
-      fechaIngreso: hospitalizacion.fechaIngreso,
+      fechaIngreso: hospitalizacion.fechaIngreso.toISOString().slice(0, 10),
     });
   });
 
