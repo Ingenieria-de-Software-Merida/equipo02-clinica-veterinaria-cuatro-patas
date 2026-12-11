@@ -344,9 +344,9 @@ Los nombres son los que tendrán las pruebas al escribirlas; si alguno cambia en
 
 ## 5. Evidencias de CI
 
-- Ejecución correcta: <enlace a la ejecución de Actions>
-- Ejecución roja que impidió fusionar: <enlace a la ejecución> · <enlace a la pull request>
-- Corrección en verde: <enlace a la ejecución>
+- Ejecución correcta: https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/actions/runs/48767030130
+- Ejecución roja que impidió fusionar (HU-01, la consulta a 25 minutos rompe CA1): https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/actions/runs/48766366356 · pull request https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/pull/58
+- Corrección en verde (la consulta vuelve a 20 minutos, en la misma pull request): https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/actions/runs/48767022558
 
 ## 6. Datos precargados
 
