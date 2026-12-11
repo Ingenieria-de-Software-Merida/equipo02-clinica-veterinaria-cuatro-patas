@@ -27,11 +27,19 @@ class RepositorioAnimales {
     const termino = String(texto).toLowerCase();
 
     return [...this.animales.values()].filter(animal => {
-      const coincideNombre = animal.nombre.toLowerCase().includes(termino);
-      const coincideChip = animal.chip &&
+      const coincideNombre =
+        animal.nombre.toLowerCase().includes(termino);
+
+      const coincideChip =
+        animal.chip &&
         animal.chip.toLowerCase().includes(termino);
 
-      const coincidePropietario = animal.propietarios.some(propietario =>
+      const propietarios = [
+        animal.propietarioResponsable,
+        animal.custodiaCompartida,
+      ].filter(Boolean);
+
+      const coincidePropietario = propietarios.some(propietario =>
         propietario.nombre.toLowerCase().includes(termino)
       );
 
@@ -42,9 +50,11 @@ class RepositorioAnimales {
   guardar(animal) {
     this.animales.set(animal.id, animal);
 
-    animal.propietarios.forEach(propietario => {
-      this.guardarPropietario(propietario);
-    });
+    this.guardarPropietario(animal.propietarioResponsable);
+
+    if (animal.custodiaCompartida) {
+      this.guardarPropietario(animal.custodiaCompartida);
+    }
 
     return animal;
   }
