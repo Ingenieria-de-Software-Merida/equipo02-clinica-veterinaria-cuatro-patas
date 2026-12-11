@@ -4,6 +4,8 @@ const { BusinessRuleError } = require('./domain/BusinessRuleError');
 const { GeneralBookingPolicy } = require('./services/GeneralBookingPolicy');
 const { RoomBookingService } = require('./services/RoomBookingService');
 const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
+const { GestorAtencion } = require('./services/GestorAtencion');
+const { crearRutasHospitalizacion } = require('./http/hospitalizacionRoutes');
 
 /**
  * Crea la aplicación Express sin ponerla en marcha.
@@ -28,6 +30,14 @@ function createApp(dependencies = {}) {
     policy: new GeneralBookingPolicy({ clock: dependencies.clock }),
   });
   app.use('/room-bookings', createRoomBookingRoutes(roomBookingService));
+
+  // HU-06 · Ingresar un animal en un box libre.
+  const gestorAtencion = new GestorAtencion({
+    animales: dependencies.animales,
+    hospitalizaciones: dependencies.hospitalizaciones,
+    clock: dependencies.clock,
+  });
+  app.use('/hospitalizaciones', crearRutasHospitalizacion(gestorAtencion));
 
   app.use((req, res) => {
     res.status(404).json({ reason: `No existe ${req.method} ${req.path}` });
