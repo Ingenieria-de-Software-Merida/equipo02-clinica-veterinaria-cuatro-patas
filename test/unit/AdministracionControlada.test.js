@@ -14,7 +14,7 @@ describe('AdministracionControlada', () => {
       ...datos,
     });
 
-  test('crea una administración con sus datos y relaciones', () => {
+  test('crea una administración correctamente', () => {
     const administracion = crearAdministracion();
 
     expect(administracion.fechaHora).toBeInstanceOf(Date);
@@ -26,32 +26,24 @@ describe('AdministracionControlada', () => {
   });
 
   test('rechaza una fecha no válida', () => {
-    expect(() => crearAdministracion({
-      fechaHora: 'fecha incorrecta',
-    })).toThrow();
+    expect(() =>
+      crearAdministracion({ fechaHora: 'fecha incorrecta' })
+    ).toThrow();
   });
 
   test('rechaza una dosis no positiva', () => {
-    expect(() => crearAdministracion({
-      dosis: 0,
-    })).toThrow();
+    expect(() => crearAdministracion({ dosis: 0 })).toThrow();
   });
 
   test('rechaza una dosis que no sea numérica', () => {
-    expect(() => crearAdministracion({
-      dosis: '2.5',
-    })).toThrow();
+    expect(() => crearAdministracion({ dosis: '2.5' })).toThrow();
   });
 
   test('rechaza un lote vacío', () => {
-    expect(() => crearAdministracion({
-      lote: '',
-    })).toThrow();
+    expect(() => crearAdministracion({ lote: '' })).toThrow();
   });
 
   test('rechaza relaciones que faltan', () => {
-    expect(() => crearAdministracion({
-      animal: null,
-    })).toThrow();
+    expect(() => crearAdministracion({ animal: null })).toThrow();
   });
 });
