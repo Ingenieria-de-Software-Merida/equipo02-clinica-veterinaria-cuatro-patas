@@ -1,5 +1,9 @@
 const { Cita, TipoCita, EstadoCita } = require('../../src/domain/Cita');
 const { RepositorioCitas, ResultadoGuardar } = require('../../src/repositories/RepositorioCitas');
+const { InMemoryRepository } = require('../../src/repositories/InMemoryRepository');
+const { Usuario, PERFILES } = require('../../src/domain/Usuario');
+const { GestorCitas, ESPECIALIDAD_EXOTICOS } = require('../../src/services/GestorCitas');
+const { BusinessRuleError } = require('../../src/domain/BusinessRuleError');
 
 // Pruebas unitarias de la HU-01 · Registrar cita en un hueco libre del veterinario adecuado (CU-01).
 // Cada prueba prepara sus propios datos: ninguna depende de otra ni de data/preloaded.json.
@@ -168,5 +172,80 @@ describe('HU-01 · RepositorioCitas (repositorio)', () => {
     const citas = new RepositorioCitas([datosCita({ idVeterinario: 'vet-1' }), datosCita({ idVeterinario: 'vet-2' })]);
 
     expect(citas.veterinarioLibre(['vet-1', 'vet-2'], cita())).toBeNull();
+  });
+});
+
+// 4. El servicio: GestorCitas.registrarCita coordina el animal, los veterinarios y el
+//    repositorio (SDD 2.4 y secuencia 1).
+describe('HU-01 · Registrar cita (servicio)', () => {
+  // Doble de prueba (stub) de Animal: la clase es de HU-06 y aún no existe. Solo tiene lo
+  // que usa GestorCitas según el contrato del SDD 2.4: estaAbierta() y esExotico().
+  function animal({ id, exotico = false, abierta = true }) {
+    return { id, estaAbierta: () => abierta, esExotico: () => exotico };
+  }
+
+  function veterinario(id, especialidades = []) {
+    return new Usuario({
+      id, nombre: id, login: id, hashClave: 'x', perfil: PERFILES.VETERINARIO, especialidades,
+    });
+  }
+
+  const LUNA = animal({ id: 'luna' });
+  const KIWI = animal({ id: 'kiwi', exotico: true });
+  const VET_GENERAL = veterinario('vet-1');
+  const VET_EXOTICOS = veterinario('vet-2', [ESPECIALIDAD_EXOTICOS]);
+
+  // Prepara un gestor nuevo para cada prueba con los animales, usuarios y citas indicados.
+  function setUp({ animales = [LUNA, KIWI], usuarios = [VET_GENERAL, VET_EXOTICOS], citasIniciales = [] } = {}) {
+    const citas = new RepositorioCitas(citasIniciales);
+    const gestor = new GestorCitas({ animales: new InMemoryRepository(animales), usuarios, citas });
+    return { gestor, citas };
+  }
+
+  // Una petición válida: la consulta del CA1. Cada prueba cambia solo lo que necesita.
+  function peticion(cambios = {}) {
+    return {
+      idAnimal: 'luna', tipo: TipoCita.CONSULTA, inicio: '2026-11-20T10:00:00', origen: 'MOSTRADOR', ...cambios,
+    };
+  }
+
+  // Ejecuta la acción y devuelve el BusinessRuleError que lanza (o falla si no lanza ninguno).
+  function errorDe(accion) {
+    try {
+      accion();
+    } catch (error) {
+      return error;
+    }
+    throw new Error('Se esperaba un rechazo y la cita se ha registrado');
+  }
+
+  test('HU-01 CA1 · registra la consulta de 10:00 a 10:20 con un veterinario libre', () => {
+    const { gestor, citas } = setUp({ usuarios: [VET_GENERAL] });
+
+    const cita = gestor.registrarCita(peticion());
+
+    expect(cita).toMatchObject({
+      idAnimal: 'luna', idVeterinario: 'vet-1', inicio: '2026-11-20T10:00:00', fin: '2026-11-20T10:20:00', estado: EstadoCita.PROGRAMADA,
+    });
+    expect(citas.findAll()).toHaveLength(1);
+  });
+
+  test('HU-01 CA3 · un hurón se cita con el veterinario de exóticos y nunca con otro', () => {
+    const { gestor } = setUp();
+
+    const cita = gestor.registrarCita(peticion({ idAnimal: 'kiwi' }));
+
+    expect(cita.idVeterinario).toBe('vet-2');
+  });
+
+  test('HU-01 CA3 · un hurón sin veterinario de exóticos se rechaza con 400', () => {
+    const { gestor, citas } = setUp({ usuarios: [VET_GENERAL] });
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ idAnimal: 'kiwi' })));
+
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error.status).toBe(400);
+    expect(error.message).toBe('No hay ningún veterinario que pueda atender esta especie');
+    expect(citas.findAll()).toHaveLength(0);
   });
 });
