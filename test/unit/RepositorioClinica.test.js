@@ -1,105 +1,187 @@
+
 const { RepositorioClinica } = require('../../src/repositories/RepositorioClinica');
 const { Medicamento } = require('../../src/domain/Medicamento');
 const {
-  AdministracionControlada,
+  AdministracionControlada
 } = require('../../src/domain/AdministracionControlada');
 
 describe('RepositorioClinica - HU-07', () => {
-  let repositorio;
-
   const crearMedicamento = (datos = {}) =>
     new Medicamento({
       id: 'M1',
-      nombre: 'Medicamento A',
+      nombre: 'Medicamento de prueba',
       usoControlado: true,
       lote: 'LOTE-001',
       caducidad: '2027-12-31',
       stock: 10,
       stockMinimo: 3,
-      ...datos,
+      ...datos
     });
 
   const crearAdministracion = (datos = {}) =>
     new AdministracionControlada({
-      fechaHora: '2026-12-09T10:30:00',
-      dosis: 2.5,
+      fechaHora: '2026-12-10T10:30:00',
+      dosis: 2,
       lote: 'LOTE-001',
       animal: { id: 'A1' },
       medicamento: { id: 'M1' },
-      veterinario: { id: 'U1' },
-      ...datos,
+      veterinario: { id: 'V1' },
+      ...datos
     });
+
+  let repositorio;
 
   beforeEach(() => {
     repositorio = new RepositorioClinica({
-      medicamentos: [crearMedicamento()],
+      medicamentos: [crearMedicamento()]
     });
   });
 
-  test('busca un medicamento por su identificador', () => {
-    const medicamento = repositorio.buscarMedicamento('M1');
+  describe('buscarMedicamento', () => {
+    test('devuelve el medicamento por su ID', () => {
+      expect(repositorio.buscarMedicamento('M1').nombre)
+        .toBe('Medicamento de prueba');
+    });
 
-    expect(medicamento).not.toBeNull();
-    expect(medicamento.nombre).toBe('Medicamento A');
+    test('devuelve null si el medicamento no existe', () => {
+      expect(repositorio.buscarMedicamento('NO-EXISTE'))
+        .toBeNull();
+    });
   });
 
-  test('devuelve null si el medicamento no existe', () => {
-    expect(repositorio.buscarMedicamento('M99')).toBeNull();
+  describe('registrarAdministracion', () => {
+    test('guarda una administración y le asigna un ID', () => {
+      const administracion = crearAdministracion();
+
+      const guardada =
+        repositorio.registrarAdministracion(administracion);
+
+      expect(guardada.id).toBeDefined();
+      expect(
+        repositorio.administraciones.findById(guardada.id)
+      ).toBe(guardada);
+    });
+
+    test('permite guardar otra administración distinta para el mismo animal y medicamento', () => {
+      const primera = crearAdministracion({
+        fechaHora: '2026-12-10T10:30:00',
+        dosis: 2
+      });
+
+      const segunda = crearAdministracion({
+        fechaHora: '2026-12-10T11:30:00',
+        dosis: 5
+      });
+
+      const guardadaPrimera =
+        repositorio.registrarAdministracion(primera);
+
+      const guardadaSegunda =
+        repositorio.registrarAdministracion(segunda);
+
+      expect(guardadaPrimera.id).not.toBe(guardadaSegunda.id);
+      expect(
+        repositorio.administraciones.findAll()
+      ).toHaveLength(2);
+    });
+
+    test('rechaza registrar otra administración con un ID ya utilizado', () => {
+      const primera = crearAdministracion();
+      primera.id = 'ADM-1';
+
+      repositorio.registrarAdministracion(primera);
+
+      const segunda = crearAdministracion({ dosis: 5 });
+      segunda.id = 'ADM-1';
+
+      expect(() =>
+        repositorio.registrarAdministracion(segunda)
+      ).toThrow('La administración ya está registrada y no se puede modificar');
+    });
+
+    test('los campos de una administración guardada están congelados', () => {
+      const administracion = crearAdministracion();
+
+      const guardada =
+        repositorio.registrarAdministracion(administracion);
+
+      expect(Object.isFrozen(guardada)).toBe(true);
+    });
+
+    test('rechaza guardar un objeto que no sea AdministracionControlada', () => {
+      expect(() =>
+        repositorio.registrarAdministracion({
+          fechaHora: new Date(),
+          dosis: 2
+        })
+      ).toThrow('La administración no es válida');
+    });
   });
 
-  test('registra una administración', () => {
-    const administracion = crearAdministracion();
+  describe('descontarStock', () => {
+    test('descuenta correctamente el stock', () => {
+      const medicamento =
+        repositorio.descontarStock('M1', 4);
 
-    const guardada = repositorio.registrarAdministracion(administracion);
+      expect(medicamento.stock).toBe(6);
+    });
 
-    expect(guardada).toBe(administracion);
-    expect(guardada.id).toBeDefined();
+    test('permite que el stock llegue exactamente a cero', () => {
+      const medicamento =
+        repositorio.descontarStock('M1', 10);
+
+      expect(medicamento.stock).toBe(0);
+    });
+
+    test('rechaza dejar el stock por debajo de cero', () => {
+      expect(() =>
+        repositorio.descontarStock('M1', 11)
+      ).toThrow('No hay stock suficiente');
+
+      expect(repositorio.buscarMedicamento('M1').stock).toBe(10);
+    });
+
+    test('rechaza una cantidad negativa', () => {
+      expect(() =>
+        repositorio.descontarStock('M1', -2)
+      ).toThrow();
+
+      expect(repositorio.buscarMedicamento('M1').stock).toBe(10);
+    });
+
+    test('rechaza una cantidad igual a cero', () => {
+      expect(() =>
+        repositorio.descontarStock('M1', 0)
+      ).toThrow();
+    });
+
+    test('rechaza una cantidad no entera', () => {
+      expect(() =>
+        repositorio.descontarStock('M1', 1.5)
+      ).toThrow();
+    });
+
+    test('rechaza descontar stock de un medicamento inexistente', () => {
+      expect(() =>
+        repositorio.descontarStock('NO-EXISTE', 2)
+      ).toThrow('El medicamento no existe');
+    });
   });
 
-  test('no permite registrar un objeto que no sea una administración', () => {
-    expect(() =>
-      repositorio.registrarAdministracion({ fechaHora: '2026-12-09' })
-    ).toThrow();
-  });
+  describe('bajoMinimo', () => {
+    test('devuelve los medicamentos cuyo stock está por debajo del mínimo', () => {
+      const repositorioConDosMedicamentos =
+        new RepositorioClinica({
+          medicamentos: [
+            crearMedicamento({ id: 'M1', stock: 2, stockMinimo: 3 }),
+            crearMedicamento({ id: 'M2', stock: 8, stockMinimo: 3 })
+          ]
+        });
 
-  test('descuenta stock de un medicamento', () => {
-    const medicamento = repositorio.descontarStock('M1', 3);
+      const resultado = repositorioConDosMedicamentos.bajoMinimo();
 
-    expect(medicamento.stock).toBe(7);
-  });
-
-  test('permite dejar el stock exactamente en cero', () => {
-    repositorio.descontarStock('M1', 10);
-
-    expect(repositorio.buscarMedicamento('M1').stock).toBe(0);
-  });
-
-  test('rechaza descontar más unidades de las disponibles', () => {
-    expect(() => repositorio.descontarStock('M1', 11)).toThrow(
-      'No hay stock suficiente'
-    );
-  });
-
-  test('rechaza descontar una cantidad no válida', () => {
-    expect(() => repositorio.descontarStock('M1', 0)).toThrow();
-  });
-
-  test('rechaza descontar stock de un medicamento inexistente', () => {
-    expect(() => repositorio.descontarStock('M99', 1)).toThrow(
-      'El medicamento no existe'
-    );
-  });
-
-  test('devuelve los medicamentos por debajo del stock mínimo', () => {
-    repositorio.descontarStock('M1', 8);
-
-    const resultado = repositorio.bajoMinimo();
-
-    expect(resultado).toHaveLength(1);
-    expect(resultado[0].id).toBe('M1');
-  });
-
-  test('no devuelve medicamentos que no estén por debajo del mínimo', () => {
-    expect(repositorio.bajoMinimo()).toHaveLength(0);
+      expect(resultado).toHaveLength(1);
+      expect(resultado[0].id).toBe('M1');
+    });
   });
 });
