@@ -1,4 +1,3 @@
-
 /**
  * Medicamento de un lote concreto.
  * Cada instancia representa un lote del botiquín.
@@ -42,7 +41,20 @@ class Medicamento {
       throw new Error('La fecha de comprobación no es válida');
     }
 
-    return fechaCaducidad.getTime() < fechaComprobacion.getTime();
+    // Comparamos días naturales, sin tener en cuenta las horas.
+    const caducidad = new Date(
+      fechaCaducidad.getFullYear(),
+      fechaCaducidad.getMonth(),
+      fechaCaducidad.getDate()
+    );
+
+    const comprobacion = new Date(
+      fechaComprobacion.getFullYear(),
+      fechaComprobacion.getMonth(),
+      fechaComprobacion.getDate()
+    );
+
+    return caducidad.getTime() < comprobacion.getTime();
   }
 
   descontar(cantidad) {
