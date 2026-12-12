@@ -54,7 +54,7 @@ class Medicamento {
       fechaComprobacion.getDate()
     );
 
-    return caducidad.getTime() < comprobacion.getTime();
+    return caducidad.getTime() <= comprobacion.getTime();
   }
 
   descontar(cantidad) {
