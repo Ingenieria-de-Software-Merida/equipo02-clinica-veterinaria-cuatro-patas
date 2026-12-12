@@ -21,9 +21,11 @@ describe('Medicamento', () => {
       expect(medicamento.estaCaducada('2027-12-30')).toBe(false);
     });
 
-    test('no está caducada el mismo día de caducidad', () => {
-      expect(medicamento.estaCaducada('2027-12-31')).toBe(false);
-    });
+    test('no está caducada el mismo día de caducidad, aunque se compruebe más tarde', () => {
+  expect(
+    medicamento.estaCaducada('2027-12-31T10:00:00')
+  ).toBe(false);
+});
 
     test('está caducada si la fecha es posterior a su caducidad', () => {
       expect(medicamento.estaCaducada('2028-01-01')).toBe(true);
