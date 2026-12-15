@@ -9,17 +9,20 @@ const TIPOS_ENTRADA = {
 class EntradaHistorial {
   constructor({
     id,
+    idAnimal,
+    idVeterinario,
     tipo,
     fecha,
     descripcion,
     diagnostico = null,
+    idMedicamento = null,
     dosis = null,
     pauta = null,
     enCurso = false,
     importe,
-    idMedicamento = null,
+    numeroFactura = null,
   }) {
-    if (!id || !tipo || !fecha || !descripcion) {
+    if (!id || !idAnimal || !idVeterinario || !tipo || !fecha || !descripcion) {
       throw new Error('Faltan datos obligatorios de la entrada');
     }
 
@@ -50,20 +53,26 @@ class EntradaHistorial {
       throw new Error('El importe debe ser un número mayor o igual que cero');
     }
 
-    if (tipo === TIPOS_ENTRADA.TRATAMIENTO && !idMedicamento) {
-      throw new Error('Un tratamiento debe indicar el medicamento prescrito');
+    // Los datos del tratamiento solo se utilizan en entradas de tipo TRATAMIENTO.
+    if (tipo !== TIPOS_ENTRADA.TRATAMIENTO) {
+      if (idMedicamento !== null || dosis !== null || pauta !== null) {
+        throw new Error('Los datos del tratamiento deben ser nulos en este tipo de entrada');
+      }
     }
 
     this.id = id;
+    this.idAnimal = idAnimal;
+    this.idVeterinario = idVeterinario;
     this.tipo = tipo;
     this.fecha = new Date(fecha);
     this.descripcion = descripcion;
     this.diagnostico = diagnostico;
+    this.idMedicamento = idMedicamento;
     this.dosis = dosis;
     this.pauta = pauta;
     this.enCurso = enCurso;
     this.importe = importe;
-    this.idMedicamento = idMedicamento;
+    this.numeroFactura = numeroFactura;
   }
 
   estaEnCurso() {
