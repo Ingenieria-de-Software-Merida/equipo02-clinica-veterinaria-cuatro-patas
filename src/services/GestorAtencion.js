@@ -105,9 +105,9 @@ class GestorAtencion {
     // CA1: se compara la dosis indicada con la prescrita.
     const tratamientos = animal.tratamientoEnCurso();
 
-    const prescripcion = tratamientos.find(entrada =>
-      entrada.descripcion.toLowerCase().includes(medicamento.nombre.toLowerCase())
-    );
+    const prescripcion = animal.tratamientoEnCurso().find(
+  entrada => entrada.idMedicamento === medicamento.id
+);
 
     if (
       prescripcion &&
@@ -123,13 +123,13 @@ class GestorAtencion {
 
     // CA2: se registra la administración y se descuenta el stock.
     const administracion = new AdministracionControlada({
-      fechaHora: this.clock.now(),
-      dosis,
-      lote: medicamento.lote,
-      animal,
-      medicamento,
-      veterinario: usuario,
-    });
+  idAnimal: animal.id,
+  idMedicamento: medicamento.id,
+  idVeterinario: usuario.id,
+  fechaHora: this.clock.now(),
+  dosis,
+  lote: medicamento.lote,
+});
 
     this.repositorioClinica.descontarStock(idMedicamento, dosis);
     this.repositorioClinica.registrarAdministracion(administracion);
