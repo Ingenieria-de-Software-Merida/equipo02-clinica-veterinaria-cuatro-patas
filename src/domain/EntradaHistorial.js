@@ -1,9 +1,9 @@
 
 const TIPOS_ENTRADA = {
   CONSULTA: 'CONSULTA',
-  VACUNACION: 'VACUNACION',
+  TRATAMIENTO: 'TRATAMIENTO',
+  VACUNA: 'VACUNA',
   CIRUGIA: 'CIRUGIA',
-  URGENCIA: 'URGENCIA',
 };
 
 class EntradaHistorial {
@@ -17,6 +17,7 @@ class EntradaHistorial {
     pauta = null,
     enCurso = false,
     importe,
+    idMedicamento = null,
   }) {
     if (!id || !tipo || !fecha || !descripcion) {
       throw new Error('Faltan datos obligatorios de la entrada');
@@ -30,8 +31,10 @@ class EntradaHistorial {
       throw new Error('La fecha no es válida');
     }
 
-    if (dosis !== null &&
-        (typeof dosis !== 'number' || !Number.isFinite(dosis) || dosis <= 0)) {
+    if (
+      dosis !== null &&
+      (typeof dosis !== 'number' || !Number.isFinite(dosis) || dosis <= 0)
+    ) {
       throw new Error('La dosis debe ser un número positivo');
     }
 
@@ -39,8 +42,16 @@ class EntradaHistorial {
       throw new Error('El estado enCurso debe ser booleano');
     }
 
-    if (typeof importe !== 'number' || !Number.isFinite(importe) || importe < 0) {
+    if (
+      typeof importe !== 'number' ||
+      !Number.isFinite(importe) ||
+      importe < 0
+    ) {
       throw new Error('El importe debe ser un número mayor o igual que cero');
+    }
+
+    if (tipo === TIPOS_ENTRADA.TRATAMIENTO && !idMedicamento) {
+      throw new Error('Un tratamiento debe indicar el medicamento prescrito');
     }
 
     this.id = id;
@@ -52,6 +63,7 @@ class EntradaHistorial {
     this.pauta = pauta;
     this.enCurso = enCurso;
     this.importe = importe;
+    this.idMedicamento = idMedicamento;
   }
 
   estaEnCurso() {
