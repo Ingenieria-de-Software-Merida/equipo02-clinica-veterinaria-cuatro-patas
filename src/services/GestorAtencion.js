@@ -1,3 +1,4 @@
+
 const { BusinessRuleError } = require('../domain/BusinessRuleError');
 const Hospitalizacion = require('../domain/Hospitalizacion');
 const { AdministracionControlada } = require('../domain/AdministracionControlada');
@@ -59,12 +60,16 @@ class GestorAtencion {
   }
 
   /**
-   * Registra una administración controlada (SDD 2.4, registrarAdministracion).
-   * Comprueba el permiso del veterinario (RN-18), que el animal exista y tenga
-   * la ficha abierta, y que el lote del medicamento no esté caducado.
-   * Si la operación es correcta, registra la administración y descuenta el stock.
+   * Registra una administración controlada.
+   * Comprueba el permiso, el animal, la ficha, el lote y la dosis prescrita.
    */
-  registrarAdministracion({ idAnimal, idMedicamento, dosis, idUsuario }) {
+  registrarAdministracion({
+    idAnimal,
+    idMedicamento,
+    dosis,
+    idUsuario,
+    confirmar = false,
+  }) {
     // RN-18: solo los veterinarios pueden registrar administraciones.
     const usuario = this.controlAcceso.obtenerUsuario(idUsuario);
 
@@ -88,16 +93,35 @@ class GestorAtencion {
       throw new BusinessRuleError(404, 'MEDICAMENTO_NO_EXISTE');
     }
 
-    // CA3: no se permite administrar un medicamento de un lote caducado.
-    if (medicamento.estaCaducada(this.clock.now())) {
-      throw new BusinessRuleError(409, 'LOTE_CADUCADO');
-    }
-
     if (typeof dosis !== 'number' || !Number.isFinite(dosis) || dosis <= 0) {
       throw new Error('La dosis debe ser un número positivo');
     }
 
-    // CA2: se registra la administración y se descuenta la cantidad del stock.
+    // CA3: no se permite administrar un medicamento de un lote caducado.
+    if (medicamento.estaCaducada(this.clock.now())) {
+      throw new BusinessRuleError(400, 'LOTE_CADUCADO');
+    }
+
+    // CA1: se compara la dosis indicada con la prescrita.
+    const tratamientos = animal.tratamientoEnCurso();
+
+    const prescripcion = tratamientos.find(entrada =>
+      entrada.descripcion.toLowerCase().includes(medicamento.nombre.toLowerCase())
+    );
+
+    if (
+      prescripcion &&
+      prescripcion.dosis !== null &&
+      dosis !== prescripcion.dosis &&
+      !confirmar
+    ) {
+      throw new BusinessRuleError(
+        409,
+        `La dosis indicada (${dosis} ml) no coincide con la prescrita (${prescripcion.dosis} ml) para ${animal.nombre}: hay que confirmarla`
+      );
+    }
+
+    // CA2: se registra la administración y se descuenta el stock.
     const administracion = new AdministracionControlada({
       fechaHora: this.clock.now(),
       dosis,
