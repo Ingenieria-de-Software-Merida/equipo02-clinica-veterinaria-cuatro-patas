@@ -129,7 +129,7 @@ class GestorAtencion {
     if (dosis !== prescripcion.dosis && confirmar !== true) {
       throw new BusinessRuleError(
         409,
-        `DOSIS_NO_COINCIDE: La dosis indicada (${dosis} ml) no coincide con la prescrita (${prescripcion.dosis} ml) para el animal ${animal.id} (${animal.nombre}). Hay que confirmarla`
+        `DOSIS_NO_COINCIDE: La dosis indicada (${dosis} ml) no coincide con la prescrita (${prescripcion.dosis} ml) para el animal ${animal.id} (${animal.nombre}). hay que confirmarla`
       );
     }
 
