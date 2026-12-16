@@ -5,15 +5,16 @@ const {
 
 describe('AdministracionControlada', () => {
   const crearAdministracion = (datos = {}) =>
-    new AdministracionControlada({
-      fechaHora: '2026-12-10T10:30:00',
-      dosis: 2.5,
-      lote: 'LOTE-001',
-      animal: { id: 'A1' },
-      medicamento: { id: 'M1' },
-      veterinario: { id: 'V1' },
-      ...datos
-    });
+  new AdministracionControlada({
+    id: 1,
+    idAnimal: 'luna',
+    idMedicamento: 'med-1',
+    idVeterinario: 'vet-1',
+    fechaHora: '2026-12-21T10:00:00',
+    dosis: 2,
+    lote: 'L-24A',
+    ...datos,
+  });
 
   test('crea una administración con sus datos', () => {
     const administracion = crearAdministracion();
