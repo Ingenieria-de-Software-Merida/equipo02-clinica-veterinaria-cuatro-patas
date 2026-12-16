@@ -61,6 +61,19 @@ const ERRORES = {
     status: 409,
     reason: 'No hay ningún box libre',
   },
+
+   // HU-07 · Confirmar animal y dosis antes de administrar
+  SIN_PRESCRIPCION: {
+    code: 'SIN_PRESCRIPCION',
+    status: 409,
+    reason: 'El animal no tiene un tratamiento en curso para este medicamento',
+  },
+
+  DOSIS_NO_COINCIDE: {
+    code: 'DOSIS_NO_COINCIDE',
+    status: 409,
+    reason: 'La dosis indicada no coincide con la prescrita',
+  },
 };
 
 module.exports = { ERRORES };
