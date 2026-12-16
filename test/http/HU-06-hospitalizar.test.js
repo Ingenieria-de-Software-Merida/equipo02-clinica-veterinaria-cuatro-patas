@@ -15,7 +15,10 @@ function buildApp(boxesOcupados = 0) {
     }));
   }
   return createApp({
-    animales: new InMemoryRepository([{ id: 'luna', estaAbierta: () => true }]),
+      animales: new InMemoryRepository([
+        { id: 'luna', estaAbierta: () => true },
+        { id: 'toby', estaAbierta: () => false },
+  ]),
     hospitalizaciones,
     clock: fixedClock(AHORA),
   });
@@ -36,5 +39,26 @@ describe('HU-06 · POST /hospitalizaciones', () => {
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({ reason: 'No hay ningún box libre' });
+  });
+
+    test('HU-06 · responde 404 si el animal no existe', async () => {
+    const response = await request(buildApp(0)).post('/hospitalizaciones').send({ idAnimal: 'fantasma' });
+
+    expect(response.status).toBe(404);
+    expect(response.body.reason).toEqual(expect.any(String));
+  });
+
+    test('HU-06 · responde 409 si la ficha del animal está cerrada', async () => {
+    const response = await request(buildApp(0)).post('/hospitalizaciones').send({ idAnimal: 'toby' });
+
+    expect(response.status).toBe(409);
+    expect(response.body.reason).toEqual(expect.any(String));
+  });
+
+    test('HU-06 · con 0 boxes ocupados asigna el box 1', async () => {
+    const response = await request(buildApp(0)).post('/hospitalizaciones').send({ idAnimal: 'luna' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.numeroBox).toBe(1);
   });
 });
