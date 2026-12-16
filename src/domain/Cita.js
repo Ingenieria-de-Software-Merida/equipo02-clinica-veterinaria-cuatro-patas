@@ -96,4 +96,6 @@ class Cita {
   }
 }
 
-module.exports = { Cita, TipoCita, EstadoCita };
+module.exports = {
+  Cita, TipoCita, EstadoCita, formatear,
+};
