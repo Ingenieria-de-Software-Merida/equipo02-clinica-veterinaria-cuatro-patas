@@ -1,3 +1,4 @@
+
 const { BusinessRuleError } = require('../domain/BusinessRuleError');
 const Hospitalizacion = require('../domain/Hospitalizacion');
 const { AdministracionControlada } = require('../domain/AdministracionControlada');
@@ -59,59 +60,86 @@ class GestorAtencion {
   }
 
   /**
-   * Registra una administración controlada (SDD 2.4, registrarAdministracion).
-   * Comprueba el permiso del veterinario (RN-18), que el animal exista y tenga
-   * la ficha abierta, y que el lote del medicamento no esté caducado.
-   * Si la operación es correcta, registra la administración y descuenta el stock.
+   * Registra una administración controlada.
+   * Comprueba el permiso, el animal, la ficha, el lote y la dosis prescrita.
    */
-  registrarAdministracion({ idAnimal, idMedicamento, dosis, idUsuario }) {
-    // RN-18: solo los veterinarios pueden registrar administraciones.
-    const usuario = this.controlAcceso.obtenerUsuario(idUsuario);
+  
+registrarAdministracion({
+  idAnimal,
+  idMedicamento,
+  dosis,
+  unidadesConsumidas = 1,
+  idUsuario,
+  confirmar = false,
+}) {
+  // Comprobar que el usuario tiene permiso para registrar administraciones.
+  const usuario = this.controlAcceso.obtenerUsuario(idUsuario);
 
-    if (!this.controlAcceso.comprobarPermiso(usuario, 'POST /administraciones')) {
-      rechazar(ERRORES.SIN_PERMISO);
-    }
-
-    const animal = this.animales.findById(idAnimal);
-
-    if (!animal) {
-      rechazar(ERRORES.ANIMAL_NO_EXISTE);
-    }
-
-    if (!animal.estaAbierta()) {
-      rechazar(ERRORES.FICHA_CERRADA);
-    }
-
-    const medicamento = this.repositorioClinica.buscarMedicamento(idMedicamento);
-
-    if (!medicamento) {
-      throw new BusinessRuleError(404, 'MEDICAMENTO_NO_EXISTE');
-    }
-
-    // CA3: no se permite administrar un medicamento de un lote caducado.
-    if (medicamento.estaCaducada(this.clock.now())) {
-      throw new BusinessRuleError(409, 'LOTE_CADUCADO');
-    }
-
-    if (typeof dosis !== 'number' || !Number.isFinite(dosis) || dosis <= 0) {
-      throw new Error('La dosis debe ser un número positivo');
-    }
-
-    // CA2: se registra la administración y se descuenta la cantidad del stock.
-    const administracion = new AdministracionControlada({
-      fechaHora: this.clock.now(),
-      dosis,
-      lote: medicamento.lote,
-      animal,
-      medicamento,
-      veterinario: usuario,
-    });
-
-    this.repositorioClinica.descontarStock(idMedicamento, dosis);
-    this.repositorioClinica.registrarAdministracion(administracion);
-
-    return administracion;
+  if (!this.controlAcceso.comprobarPermiso(usuario, 'POST /administraciones')) {
+    rechazar(ERRORES.SIN_PERMISO);
   }
+
+  const animal = this.animales.findById(idAnimal);
+
+  if (!animal) {
+    rechazar(ERRORES.ANIMAL_NO_EXISTE);
+  }
+
+  if (!animal.estaAbierta()) {
+    rechazar(ERRORES.FICHA_CERRADA);
+  }
+
+  const medicamento = this.repositorioClinica.buscarMedicamento(idMedicamento);
+
+  if (!medicamento) {
+    throw new BusinessRuleError(404, 'MEDICAMENTO_NO_EXISTE');
+  }
+
+  if (typeof dosis !== 'number' || !Number.isFinite(dosis) || dosis <= 0) {
+    throw new Error('La dosis debe ser un número positivo');
+  }
+
+  if (!Number.isInteger(unidadesConsumidas) || unidadesConsumidas <= 0) {
+    throw new Error('Las unidades consumidas deben ser un entero positivo');
+  }
+
+  // CA3: no se permite administrar un medicamento de un lote caducado.
+  if (medicamento.estaCaducada(this.clock.now())) {
+    throw new BusinessRuleError(400, 'LOTE_CADUCADO');
+  }
+
+  // CA1: se compara la dosis indicada con la prescrita.
+  const prescripcion = animal.tratamientoEnCurso().find(
+    entrada => entrada.idMedicamento === medicamento.id
+  );
+
+  if (
+    prescripcion &&
+    prescripcion.dosis !== null &&
+    dosis !== prescripcion.dosis &&
+    !confirmar
+  ) {
+    throw new BusinessRuleError(
+      409,
+      `La dosis indicada (${dosis} ml) no coincide con la prescrita (${prescripcion.dosis} ml) para ${animal.nombre}: hay que confirmarla`
+    );
+  }
+
+  // CA2: se registra la administración y se descuenta el stock.
+  const administracion = new AdministracionControlada({
+    idAnimal: animal.id,
+    idMedicamento: medicamento.id,
+    idVeterinario: usuario.id,
+    fechaHora: this.clock.now(),
+    dosis,
+    lote: medicamento.lote,
+  });
+
+  this.repositorioClinica.descontarStock(idMedicamento, unidadesConsumidas);
+  this.repositorioClinica.registrarAdministracion(administracion);
+
+  return administracion;
+}
 }
 
 module.exports = { GestorAtencion };
