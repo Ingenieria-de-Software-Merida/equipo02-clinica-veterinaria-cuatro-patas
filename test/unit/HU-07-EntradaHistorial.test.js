@@ -1,70 +1,179 @@
 
-const TIPOS_ENTRADA = {
-  CONSULTA: 'CONSULTA',
-  VACUNACION: 'VACUNACION',
-  CIRUGIA: 'CIRUGIA',
-  URGENCIA: 'URGENCIA',
-};
+const { EntradaHistorial, TIPOS_ENTRADA } = require('../../src/domain/EntradaHistorial');
 
-class EntradaHistorial {
-  constructor({
-    id,
-    tipo,
-    fecha,
-    descripcion,
-    diagnostico = null,
-    dosis = null,
-    pauta = null,
-    enCurso = false,
-    importe,
-  }) {
-    if (!id || !tipo || !fecha || !descripcion) {
-      throw new Error('Faltan datos obligatorios de la entrada');
-    }
+describe('EntradaHistorial', () => {
+  const crearEntrada = (datos = {}) => new EntradaHistorial({
+    id: 'E1',
+    idAnimal: 'A1',
+    idVeterinario: 'V1',
+    tipo: TIPOS_ENTRADA.CONSULTA,
+    fecha: '2026-12-15',
+    descripcion: 'Revisión general',
+    importe: 40,
+    ...datos,
+  });
 
-    if (!Object.values(TIPOS_ENTRADA).includes(tipo)) {
-      throw new Error('El tipo de entrada no es válido');
-    }
+  describe('Constructor', () => {
+    test('crea una entrada de historial correctamente', () => {
+      const entrada = crearEntrada();
 
-    if (Number.isNaN(new Date(fecha).getTime())) {
-      throw new Error('La fecha no es válida');
-    }
+      expect(entrada.id).toBe('E1');
+      expect(entrada.idAnimal).toBe('A1');
+      expect(entrada.idVeterinario).toBe('V1');
+      expect(entrada.tipo).toBe('CONSULTA');
+      expect(entrada.fecha).toEqual(new Date('2026-12-15'));
+      expect(entrada.descripcion).toBe('Revisión general');
+      expect(entrada.importe).toBe(40);
+      expect(entrada.numeroFactura).toBeNull();
+    });
 
-    if (dosis !== null &&
-        (typeof dosis !== 'number' || !Number.isFinite(dosis) || dosis <= 0)) {
-      throw new Error('La dosis debe ser un número positivo');
-    }
+    test('rechaza datos obligatorios ausentes', () => {
+      expect(() => crearEntrada({ id: null })).toThrow();
+      expect(() => crearEntrada({ idAnimal: null })).toThrow();
+      expect(() => crearEntrada({ idVeterinario: null })).toThrow();
+      expect(() => crearEntrada({ tipo: null })).toThrow();
+      expect(() => crearEntrada({ fecha: null })).toThrow();
+      expect(() => crearEntrada({ descripcion: null })).toThrow();
+    });
 
-    if (typeof enCurso !== 'boolean') {
-      throw new Error('El estado enCurso debe ser booleano');
-    }
+    test('rechaza un tipo de entrada no válido', () => {
+      expect(() => crearEntrada({ tipo: 'URGENCIA' })).toThrow(
+        'El tipo de entrada no es válido'
+      );
+    });
 
-    if (typeof importe !== 'number' || !Number.isFinite(importe) || importe < 0) {
-      throw new Error('El importe debe ser un número mayor o igual que cero');
-    }
+    test('rechaza una fecha no válida', () => {
+      expect(() => crearEntrada({ fecha: 'fecha-invalida' })).toThrow(
+        'La fecha no es válida'
+      );
+    });
 
-    this.id = id;
-    this.tipo = tipo;
-    this.fecha = new Date(fecha);
-    this.descripcion = descripcion;
-    this.diagnostico = diagnostico;
-    this.dosis = dosis;
-    this.pauta = pauta;
-    this.enCurso = enCurso;
-    this.importe = importe;
-  }
+    test('rechaza una dosis cero o negativa', () => {
+      expect(() => crearEntrada({
+        tipo: TIPOS_ENTRADA.TRATAMIENTO,
+        idMedicamento: 'M1',
+        dosis: 0,
+      })).toThrow();
 
-  estaEnCurso() {
-    return this.enCurso;
-  }
+      expect(() => crearEntrada({
+        tipo: TIPOS_ENTRADA.TRATAMIENTO,
+        idMedicamento: 'M1',
+        dosis: -2,
+      })).toThrow();
+    });
 
-  finalizarTratamiento() {
-    if (!this.enCurso) {
-      throw new Error('El tratamiento ya está finalizado');
-    }
+    test('rechaza un estado enCurso que no sea booleano', () => {
+      expect(() => crearEntrada({ enCurso: 'sí' })).toThrow();
+    });
 
-    this.enCurso = false;
-  }
-}
+    test('rechaza un importe negativo', () => {
+      expect(() => crearEntrada({ importe: -10 })).toThrow();
+    });
 
-module.exports = { EntradaHistorial, TIPOS_ENTRADA };
+    test('permite crear una entrada de tratamiento con medicamento y dosis', () => {
+      const entrada = crearEntrada({
+        tipo: TIPOS_ENTRADA.TRATAMIENTO,
+        idMedicamento: 'M1',
+        dosis: 2,
+        pauta: 'Cada 8 horas',
+        enCurso: true,
+      });
+
+      expect(entrada.idMedicamento).toBe('M1');
+      expect(entrada.dosis).toBe(2);
+      expect(entrada.pauta).toBe('Cada 8 horas');
+      expect(entrada.enCurso).toBe(true);
+    });
+
+    test('rechaza un tratamiento sin idMedicamento', () => {
+      expect(() => crearEntrada({
+        tipo: TIPOS_ENTRADA.TRATAMIENTO,
+        dosis: 2,
+      })).toThrow();
+    });
+
+    test('rechaza datos de tratamiento en una consulta', () => {
+      expect(() => crearEntrada({
+        tipo: TIPOS_ENTRADA.CONSULTA,
+        idMedicamento: 'M1',
+      })).toThrow();
+    });
+
+    test('permite indicar el número de factura', () => {
+      const entrada = crearEntrada({ numeroFactura: 'F-001' });
+
+      expect(entrada.numeroFactura).toBe('F-001');
+    });
+
+    test('permite crear una entrada de vacuna', () => {
+      const entrada = crearEntrada({
+        tipo: TIPOS_ENTRADA.VACUNA,
+      });
+
+      expect(entrada.tipo).toBe('VACUNA');
+      expect(entrada.idMedicamento).toBeNull();
+      expect(entrada.dosis).toBeNull();
+      expect(entrada.pauta).toBeNull();
+    });
+
+    test('permite crear una entrada de cirugía', () => {
+      const entrada = crearEntrada({
+        tipo: TIPOS_ENTRADA.CIRUGIA,
+      });
+
+      expect(entrada.tipo).toBe('CIRUGIA');
+    });
+  });
+
+  describe('estaEnCurso', () => {
+    test('devuelve true si el tratamiento está en curso', () => {
+      const entrada = crearEntrada({
+        tipo: TIPOS_ENTRADA.TRATAMIENTO,
+        idMedicamento: 'M1',
+        dosis: 2,
+        enCurso: true,
+      });
+
+      expect(entrada.estaEnCurso()).toBe(true);
+    });
+
+    test('devuelve false si el tratamiento no está en curso', () => {
+      const entrada = crearEntrada({
+        tipo: TIPOS_ENTRADA.TRATAMIENTO,
+        idMedicamento: 'M1',
+        dosis: 2,
+        enCurso: false,
+      });
+
+      expect(entrada.estaEnCurso()).toBe(false);
+    });
+  });
+
+  describe('finalizarTratamiento', () => {
+    test('finaliza un tratamiento en curso', () => {
+      const entrada = crearEntrada({
+        tipo: TIPOS_ENTRADA.TRATAMIENTO,
+        idMedicamento: 'M1',
+        dosis: 2,
+        enCurso: true,
+      });
+
+      entrada.finalizarTratamiento();
+
+      expect(entrada.estaEnCurso()).toBe(false);
+    });
+
+    test('no permite finalizar un tratamiento que ya está finalizado', () => {
+      const entrada = crearEntrada({
+        tipo: TIPOS_ENTRADA.TRATAMIENTO,
+        idMedicamento: 'M1',
+        dosis: 2,
+        enCurso: false,
+      });
+
+      expect(() => entrada.finalizarTratamiento()).toThrow(
+        'El tratamiento ya está finalizado'
+      );
+    });
+  });
+});
