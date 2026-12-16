@@ -103,8 +103,6 @@ class GestorAtencion {
     }
 
     // CA1: se compara la dosis indicada con la prescrita.
-    const tratamientos = animal.tratamientoEnCurso();
-
     const prescripcion = animal.tratamientoEnCurso().find(
   entrada => entrada.idMedicamento === medicamento.id
 );
