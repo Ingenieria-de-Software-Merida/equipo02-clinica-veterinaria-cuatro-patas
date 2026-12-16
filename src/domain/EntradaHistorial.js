@@ -54,6 +54,9 @@ class EntradaHistorial {
     }
 
     // Los datos del tratamiento solo se utilizan en entradas de tipo TRATAMIENTO.
+    if (tipo === TIPOS_ENTRADA.TRATAMIENTO && !idMedicamento) {
+  throw new Error('Un tratamiento debe indicar el medicamento');
+}
     if (tipo !== TIPOS_ENTRADA.TRATAMIENTO) {
       if (idMedicamento !== null || dosis !== null || pauta !== null) {
         throw new Error('Los datos del tratamiento deben ser nulos en este tipo de entrada');
