@@ -13,7 +13,7 @@ function crearMiddlewareAcceso(controlAcceso, operacion) {
       });
     }
 
-    const usuario = controlAcceso.buscarUsuario(idUsuario);
+    const usuario = controlAcceso.obtenerUsuario(idUsuario);
 
     if (!usuario) {
       const error = ERRORES.SIN_IDENTIDAD;
