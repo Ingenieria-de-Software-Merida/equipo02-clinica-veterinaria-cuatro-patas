@@ -64,12 +64,13 @@ class GestorAtencion {
    * Comprueba el permiso, el animal, la ficha, el lote y la dosis prescrita.
    */
   registrarAdministracion({
-    idAnimal,
-    idMedicamento,
-    dosis,
-    idUsuario,
-    confirmar = false,
-  }) {
+  idAnimal,
+  idMedicamento,
+  dosis,
+  cantidadStock,
+  idUsuario,
+  confirmar = false,
+}) {
     // RN-18: solo los veterinarios pueden registrar administraciones.
     const usuario = this.controlAcceso.obtenerUsuario(idUsuario);
 
@@ -96,6 +97,12 @@ class GestorAtencion {
     if (typeof dosis !== 'number' || !Number.isFinite(dosis) || dosis <= 0) {
       throw new Error('La dosis debe ser un número positivo');
     }
+    if (
+  !Number.isInteger(cantidadStock) ||
+  cantidadStock <= 0
+) {
+  throw new Error('La cantidad de stock debe ser un entero positivo');
+}
 
     // CA3: no se permite administrar un medicamento de un lote caducado.
     if (medicamento.estaCaducada(this.clock.now())) {
@@ -129,8 +136,8 @@ class GestorAtencion {
   lote: medicamento.lote,
 });
 
-    this.repositorioClinica.descontarStock(idMedicamento, dosis);
-    this.repositorioClinica.registrarAdministracion(administracion);
+   this.repositorioClinica.descontarStock(idMedicamento, cantidadStock);
+this.repositorioClinica.registrarAdministracion(administracion);
 
     return administracion;
   }
