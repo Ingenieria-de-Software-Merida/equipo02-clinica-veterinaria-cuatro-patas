@@ -1,6 +1,7 @@
 const { Cita, TipoCita, EstadoCita } = require('../../src/domain/Cita');
 const { RepositorioCitas, ResultadoGuardar } = require('../../src/repositories/RepositorioCitas');
-const { InMemoryRepository } = require('../../src/repositories/InMemoryRepository');
+const { Animal } = require('../../src/domain/Animal');
+const { RepositorioAnimales } = require('../../src/repositories/RepositorioAnimales');
 const { Usuario, PERFILES } = require('../../src/domain/Usuario');
 const { GestorCitas, ESPECIALIDAD_EXOTICOS } = require('../../src/services/GestorCitas');
 const { BusinessRuleError } = require('../../src/domain/BusinessRuleError');
@@ -178,10 +179,19 @@ describe('HU-01 · RepositorioCitas (repositorio)', () => {
 // 4. El servicio: GestorCitas.registrarCita coordina el animal, los veterinarios y el
 //    repositorio (SDD 2.4 y secuencia 1).
 describe('HU-01 · Registrar cita (servicio)', () => {
-  // Doble de prueba (stub) de Animal: la clase es de HU-06 y aún no existe. Solo tiene lo
-  // que usa GestorCitas según el contrato del SDD 2.4: estaAbierta() y esExotico().
-  function animal({ id, exotico = false, abierta = true }) {
-    return { id, estaAbierta: () => abierta, esExotico: () => exotico };
+  // Un Animal real (SDD 2.2), con los datos obligatorios de la ficha.
+  function animal({ id, especie = 'Perro', estadoFicha = 'ABIERTA' }) {
+    return new Animal({
+      id,
+      nombre: id,
+      especie,
+      raza: 'Común',
+      fechaNacimiento: '2022-05-10',
+      sexo: 'Hembra',
+      peso: 10,
+      estadoFicha,
+      propietarioResponsable: { id: 'prop-1', nombre: 'Ana' },
+    });
   }
 
   function veterinario(id, especialidades = []) {
@@ -191,14 +201,16 @@ describe('HU-01 · Registrar cita (servicio)', () => {
   }
 
   const LUNA = animal({ id: 'luna' });
-  const KIWI = animal({ id: 'kiwi', exotico: true });
+  const KIWI = animal({ id: 'kiwi', especie: 'Hurón' });
   const VET_GENERAL = veterinario('vet-1');
   const VET_EXOTICOS = veterinario('vet-2', [ESPECIALIDAD_EXOTICOS]);
 
   // Prepara un gestor nuevo para cada prueba con los animales, usuarios y citas indicados.
   function setUp({ animales = [LUNA, KIWI], usuarios = [VET_GENERAL, VET_EXOTICOS], citasIniciales = [] } = {}) {
+    const repositorioAnimales = new RepositorioAnimales();
+    animales.forEach((a) => repositorioAnimales.guardar(a));
     const citas = new RepositorioCitas(citasIniciales);
-    const gestor = new GestorCitas({ animales: new InMemoryRepository(animales), usuarios, citas });
+    const gestor = new GestorCitas({ animales: repositorioAnimales, usuarios, citas });
     return { gestor, citas };
   }
 
@@ -228,6 +240,10 @@ describe('HU-01 · Registrar cita (servicio)', () => {
       idAnimal: 'luna', idVeterinario: 'vet-1', inicio: '2026-11-20T10:00:00', fin: '2026-11-20T10:20:00', estado: EstadoCita.PROGRAMADA,
     });
     expect(citas.findAll()).toHaveLength(1);
+  });
+
+  test('HU-01 CA3 · el hurón es un animal exótico', () => {
+    expect(KIWI.esExotico()).toBe(true);
   });
 
   test('HU-01 CA3 · un hurón se cita con el veterinario de exóticos y nunca con otro', () => {
@@ -261,7 +277,7 @@ describe('HU-01 · Registrar cita (servicio)', () => {
   });
 
   test('HU-01 · inválida · un animal con la ficha cerrada se rechaza con 409', () => {
-    const { gestor, citas } = setUp({ animales: [animal({ id: 'toby', abierta: false })] });
+    const { gestor, citas } = setUp({ animales: [animal({ id: 'toby', estadoFicha: 'CERRADA' })] });
 
     const error = errorDe(() => gestor.registrarCita(peticion({ idAnimal: 'toby' })));
 
