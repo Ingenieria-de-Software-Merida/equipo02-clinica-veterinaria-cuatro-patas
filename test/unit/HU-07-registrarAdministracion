@@ -1,3 +1,4 @@
+
 const { GestorAtencion } = require('../../src/services/GestorAtencion');
 const { AdministracionControlada } = require('../../src/domain/AdministracionControlada');
 const { ControlAcceso } = require('../../src/services/ControlAcceso');
@@ -9,6 +10,7 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
   let repositorioClinica;
   let controlAcceso;
   let medicamento;
+  let animal;
 
   const fechaActual = new Date('2026-11-12T10:00:00');
 
@@ -25,9 +27,19 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
 
     controlAcceso = new ControlAcceso([veterinario, auxiliar]);
 
-    const animal = {
+    // Animal de prueba con un tratamiento en curso de 2 ml.
+    animal = {
       id: 'AN1',
+      nombre: 'Luna',
       estaAbierta: () => true,
+      tratamientoEnCurso: jest.fn(() => [
+        {
+          idMedicamento: 'M1',
+          dosis: 2,
+          tipo: 'TRATAMIENTO',
+          estaEnCurso: () => true,
+        },
+      ]),
     };
 
     animales = {
@@ -83,12 +95,76 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
     });
   });
 
+  // CA1: una dosis diferente necesita confirmación expresa.
+  test('CA1: rechaza 5 ml si la dosis prescrita es 2 ml y no se confirma', () => {
+    expect(() =>
+      gestor.registrarAdministracion({
+        idAnimal: 'AN1',
+        idMedicamento: 'M1',
+        dosis: 5,
+        idUsuario: 'V1',
+      })
+    ).toThrow(/DOSIS_NO_COINCIDE/);
+
+    expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
+    expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
+    expect(medicamento.stock).toBe(20);
+  });
+
+  // CA1: una dosis diferente se acepta si se confirma expresamente.
+  test('CA1: acepta 5 ml si se confirma expresamente', () => {
+    const administracion = gestor.registrarAdministracion({
+      idAnimal: 'AN1',
+      idMedicamento: 'M1',
+      dosis: 5,
+      idUsuario: 'V1',
+      confirmar: true,
+    });
+
+    expect(administracion).toBeInstanceOf(AdministracionControlada);
+    expect(administracion.dosis).toBe(5);
+    expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
+  });
+
+  // CA1: la dosis prescrita se acepta sin confirmación.
+  test('CA1: acepta 2 ml si la dosis prescrita es 2 ml', () => {
+    const administracion = gestor.registrarAdministracion({
+      idAnimal: 'AN1',
+      idMedicamento: 'M1',
+      dosis: 2,
+      idUsuario: 'V1',
+    });
+
+    expect(administracion).toBeInstanceOf(AdministracionControlada);
+    expect(administracion.dosis).toBe(2);
+    expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
+  });
+
+  // CA1: si no existe tratamiento en curso para ese medicamento, se rechaza.
+  test('CA1: rechaza con SIN_PRESCRIPCION si no hay tratamiento en curso', () => {
+    animal.tratamientoEnCurso.mockReturnValue([]);
+
+    expect(() =>
+      gestor.registrarAdministracion({
+        idAnimal: 'AN1',
+        idMedicamento: 'M1',
+        dosis: 2,
+        idUsuario: 'V1',
+      })
+    ).toThrow();
+
+    expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
+    expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
+    expect(medicamento.stock).toBe(20);
+  });
+
   // CA2: una administración correcta descuenta el stock de 20 a 18.
   test('CA2: registra la administración y descuenta el stock', () => {
     const administracion = gestor.registrarAdministracion({
       idAnimal: 'AN1',
       idMedicamento: 'M1',
       dosis: 2,
+      unidadesConsumidas: 2,
       idUsuario: 'V1',
     });
 
@@ -129,7 +205,7 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
     expect(medicamento.stock).toBe(20);
   });
 
-  // RN-18: un auxiliar no puede registrar administraciones.
+  // Un auxiliar no puede registrar administraciones.
   test('rechaza la administración de un auxiliar con SIN_PERMISO', () => {
     try {
       gestor.registrarAdministracion({
