@@ -206,11 +206,15 @@ describe('HU-01 · Registrar cita (servicio)', () => {
   const VET_EXOTICOS = veterinario('vet-2', [ESPECIALIDAD_EXOTICOS]);
 
   // Prepara un gestor nuevo para cada prueba con los animales, usuarios y citas indicados.
-  function setUp({ animales = [LUNA, KIWI], usuarios = [VET_GENERAL, VET_EXOTICOS], citasIniciales = [] } = {}) {
+  function setUp({
+    animales = [LUNA, KIWI], usuarios = [VET_GENERAL, VET_EXOTICOS], citasIniciales = [], horario,
+  } = {}) {
     const repositorioAnimales = new RepositorioAnimales();
     animales.forEach((a) => repositorioAnimales.guardar(a));
     const citas = new RepositorioCitas(citasIniciales);
-    const gestor = new GestorCitas({ animales: repositorioAnimales, usuarios, citas });
+    const gestor = new GestorCitas({
+      animales: repositorioAnimales, usuarios, citas, horario,
+    });
     return { gestor, citas };
   }
 
@@ -322,5 +326,54 @@ describe('HU-01 · Registrar cita (servicio)', () => {
     expect(error.status).toBe(409);
     expect(error.message).toMatch(/^El quirófano está ocupado en esa franja/);
     expect(citas.findAll()).toHaveLength(1);
+  });
+
+  // 6. El siguiente hueco (CA2): al rechazar por SIN_HUECO o QUIROFANO_OCUPADO se propone
+  //    la primera franja libre del mismo día dentro del horario de la clínica.
+  const CIRUGIA_DE_9_A_11 = {
+    idAnimal: 'rex', idVeterinario: 'vet-3', tipo: TipoCita.CIRUGIA, origen: 'MOSTRADOR', inicio: '2026-11-20T09:00:00', duracion: 120,
+  };
+
+  test('HU-01 CA2 · con el quirófano ocupado de 9:00 a 11:00 propone las 11:00', () => {
+    const { gestor } = setUp({ usuarios: [VET_GENERAL], citasIniciales: [CIRUGIA_DE_9_A_11] });
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ tipo: TipoCita.CIRUGIA, duracion: 60 })));
+
+    expect(error.status).toBe(409);
+    expect(error.message).toBe('El quirófano está ocupado en esa franja. Siguiente hueco: 2026-11-20T11:00');
+  });
+
+  test('HU-01 CA2 · el hueco propuesto tiene libres el quirófano y también el veterinario', () => {
+    const { gestor } = setUp({
+      usuarios: [VET_GENERAL],
+      citasIniciales: [CIRUGIA_DE_9_A_11, { ...peticion({ inicio: '2026-11-20T11:00:00' }), idVeterinario: 'vet-1' }],
+    });
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ tipo: TipoCita.CIRUGIA, duracion: 60 })));
+
+    expect(error.message).toBe('El quirófano está ocupado en esa franja. Siguiente hueco: 2026-11-20T11:20');
+  });
+
+  test('HU-01 RN-11 · sin veterinario libre a las 10:10 propone las 10:20', () => {
+    const { gestor } = setUp({
+      usuarios: [VET_GENERAL],
+      citasIniciales: [{ ...peticion(), idVeterinario: 'vet-1' }],
+    });
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ inicio: '2026-11-20T10:10:00' })));
+
+    expect(error.message).toBe('No hay ningún veterinario libre en esa franja. Siguiente hueco: 2026-11-20T10:20');
+  });
+
+  test('HU-01 RN-11 · si no queda hueco ese día dentro del horario, lo dice', () => {
+    const { gestor } = setUp({
+      usuarios: [VET_GENERAL],
+      citasIniciales: [{ ...peticion(), idVeterinario: 'vet-1' }],
+      horario: { apertura: '09:00', cierre: '10:20' },
+    });
+
+    const error = errorDe(() => gestor.registrarCita(peticion({ inicio: '2026-11-20T10:10:00' })));
+
+    expect(error.message).toBe('No hay ningún veterinario libre en esa franja. No queda ningún hueco libre ese día');
   });
 });
