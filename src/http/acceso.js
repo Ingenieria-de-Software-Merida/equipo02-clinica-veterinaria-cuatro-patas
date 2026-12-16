@@ -1,5 +1,5 @@
 
-const { ERRORES } = require('./errors');
+const { ERRORES } = require('../errors');
 
 function crearMiddlewareAcceso(controlAcceso, operacion) {
   return (req, res, next) => {
