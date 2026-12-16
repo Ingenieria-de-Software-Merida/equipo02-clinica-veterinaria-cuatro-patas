@@ -6,7 +6,7 @@ const { RoomBookingService } = require('./services/RoomBookingService');
 const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
 const { GestorAtencion } = require('./services/GestorAtencion');
 const { crearRutasHospitalizacion } = require('./http/hospitalizacionRoutes');
-const { crearRutasAdministracion } = require('./http/administracionRoutes');
+const { crearRutasAdministracion } = require('./http/AdministracionRoutes');
 /**
  * Crea la aplicación Express sin ponerla en marcha.
  * Así las pruebas HTTP la reciben con sus propios datos y la usan con Supertest
@@ -39,7 +39,7 @@ function createApp(dependencies = {}) {
   });
   app.use('/hospitalizaciones', crearRutasHospitalizacion(gestorAtencion));
 
-    // HU-07 · Confirmar animal y dosis antes de administrar.
+  // HU-07 · Confirmar animal y dosis antes de administrar.
   const gestorAdministracion = new GestorAtencion({
     animales: dependencies.animales,
     clock: dependencies.clock,
