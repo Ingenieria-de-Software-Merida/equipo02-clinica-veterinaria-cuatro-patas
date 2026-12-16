@@ -92,16 +92,18 @@ describe('RepositorioClinica - HU-07', () => {
       ).toThrow('La administración no es válida');
     });
 
-    test('los campos de una administración guardada están congelados', () => {
-      const guardada = repositorio.registrarAdministracion(
-        crearAdministracion()
-      );
+    test('los campos de una administración guardada no se pueden modificar', () => {
+  const guardada = repositorio.registrarAdministracion(
+    crearAdministracion()
+  );
 
-      expect(Object.isFrozen(guardada)).toBe(true);
-      expect(() => {
-        guardada.dosis = 5;
-      }).toThrow();
-    });
+  expect(Object.isFrozen(guardada)).toBe(true);
+
+  const dosisOriginal = guardada.dosis;
+  guardada.dosis = 5;
+
+  expect(guardada.dosis).toBe(dosisOriginal);
+});
   });
 
   describe('descontarStock', () => {
