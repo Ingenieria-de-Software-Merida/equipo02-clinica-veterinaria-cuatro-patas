@@ -53,6 +53,14 @@ class RepositorioCitas extends InMemoryRepository {
   }
 
   /**
+   * @param {Cita} cita Cita que se quiere dar.
+   * @returns {boolean} true si ninguna cirugía programada ocupa el quirófano en su franja (RN-02).
+   */
+  quirofanoLibre(cita) {
+    return !this.programadas().some((otra) => otra.usaQuirofano() && otra.solapaCon(cita));
+  }
+
+  /**
    * Busca, entre los veterinarios que pueden atender al animal, uno sin citas en la franja
    * de la cita (SDD 2.4, buscarVeterinarioLibre). Si hay varios, el de id menor, para que
    * el resultado sea siempre el mismo.
