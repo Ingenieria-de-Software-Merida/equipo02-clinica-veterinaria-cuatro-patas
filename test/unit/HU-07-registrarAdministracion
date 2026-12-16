@@ -126,6 +126,38 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
     expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
   });
 
+  test('CA1: reconoce el mismo medicamento por nombre aunque tenga otro ID', () => {
+  const medicamentoPrescrito = {
+    id: 'M2',
+    nombre: 'Medicamento de prueba',
+  };
+
+  repositorioClinica.buscarMedicamento.mockImplementation((id) => {
+    if (id === 'M1') return medicamento;
+    if (id === 'M2') return medicamentoPrescrito;
+    return null;
+  });
+
+  animal.tratamientoEnCurso.mockReturnValue([
+    {
+      idMedicamento: 'M2',
+      dosis: 2,
+      tipo: 'TRATAMIENTO',
+      estaEnCurso: () => true,
+    },
+  ]);
+
+  const administracion = gestor.registrarAdministracion({
+    idAnimal: 'AN1',
+    idMedicamento: 'M1',
+    dosis: 2,
+    idUsuario: 'V1',
+  });
+
+  expect(administracion.dosis).toBe(2);
+  expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
+});
+
   // CA1: la dosis prescrita se acepta sin confirmación.
   test('CA1: acepta 2 ml si la dosis prescrita es 2 ml', () => {
     const administracion = gestor.registrarAdministracion({
