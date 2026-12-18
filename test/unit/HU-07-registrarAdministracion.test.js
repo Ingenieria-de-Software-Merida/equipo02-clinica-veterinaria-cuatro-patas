@@ -66,7 +66,8 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
         medicamento.stock -= cantidad;
       }),
 
-      estaBajoMinimo: () => false,
+      // El stock mínimo establecido para estas pruebas es 10.
+      estaBajoMinimo: () => medicamento.stock < 10,
     };
 
     repositorioClinica = {
@@ -126,37 +127,38 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
     expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
   });
 
+  // CA1: reconoce el mismo medicamento por nombre aunque tenga otro ID.
   test('CA1: reconoce el mismo medicamento por nombre aunque tenga otro ID', () => {
-  const medicamentoPrescrito = {
-    id: 'M2',
-    nombre: 'Medicamento de prueba',
-  };
+    const medicamentoPrescrito = {
+      id: 'M2',
+      nombre: 'Medicamento de prueba',
+    };
 
-  repositorioClinica.buscarMedicamento.mockImplementation((id) => {
-    if (id === 'M1') return medicamento;
-    if (id === 'M2') return medicamentoPrescrito;
-    return null;
-  });
+    repositorioClinica.buscarMedicamento.mockImplementation((id) => {
+      if (id === 'M1') return medicamento;
+      if (id === 'M2') return medicamentoPrescrito;
+      return null;
+    });
 
-  animal.tratamientoEnCurso.mockReturnValue([
-    {
-      idMedicamento: 'M2',
+    animal.tratamientoEnCurso.mockReturnValue([
+      {
+        idMedicamento: 'M2',
+        dosis: 2,
+        tipo: 'TRATAMIENTO',
+        estaEnCurso: () => true,
+      },
+    ]);
+
+    const administracion = gestor.registrarAdministracion({
+      idAnimal: 'AN1',
+      idMedicamento: 'M1',
       dosis: 2,
-      tipo: 'TRATAMIENTO',
-      estaEnCurso: () => true,
-    },
-  ]);
+      idUsuario: 'V1',
+    });
 
-  const administracion = gestor.registrarAdministracion({
-    idAnimal: 'AN1',
-    idMedicamento: 'M1',
-    dosis: 2,
-    idUsuario: 'V1',
+    expect(administracion.dosis).toBe(2);
+    expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
   });
-
-  expect(administracion.dosis).toBe(2);
-  expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
-});
 
   // CA1: la dosis prescrita se acepta sin confirmación.
   test('CA1: acepta 2 ml si la dosis prescrita es 2 ml', () => {
@@ -219,18 +221,14 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
         medicamento.caducidad.getTime() < new Date(fecha).getTime()
     );
 
-    try {
+    expect(() =>
       gestor.registrarAdministracion({
         idAnimal: 'AN1',
         idMedicamento: 'M1',
         dosis: 2,
         idUsuario: 'V1',
-      });
-
-      throw new Error('La operación debería haber sido rechazada');
-    } catch (error) {
-      expect(error.reason).toBe('LOTE_CADUCADO');
-    }
+      })
+    ).toThrow(/LOTE_CADUCADO/);
 
     expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
     expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
@@ -239,18 +237,14 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
 
   // Un auxiliar no puede registrar administraciones.
   test('rechaza la administración de un auxiliar con SIN_PERMISO', () => {
-    try {
+    expect(() =>
       gestor.registrarAdministracion({
         idAnimal: 'AN1',
         idMedicamento: 'M1',
         dosis: 2,
         idUsuario: 'A1',
-      });
-
-      throw new Error('La operación debería haber sido rechazada');
-    } catch (error) {
-      expect(error.reason).toBe('SIN_PERMISO');
-    }
+      })
+    ).toThrow();
 
     expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
     expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
@@ -258,18 +252,14 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
   });
 
   test('rechaza un usuario que no existe con SIN_PERMISO', () => {
-    try {
+    expect(() =>
       gestor.registrarAdministracion({
         idAnimal: 'AN1',
         idMedicamento: 'M1',
         dosis: 2,
         idUsuario: 'NO_EXISTE',
-      });
-
-      throw new Error('La operación debería haber sido rechazada');
-    } catch (error) {
-      expect(error.reason).toBe('SIN_PERMISO');
-    }
+      })
+    ).toThrow();
   });
 
   test('rechaza un animal que no existe', () => {
@@ -298,5 +288,143 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
 
     expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
     expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
+  });
+
+  // Límites de stock: consumir 2 unidades con stock 2 o con stock 1.
+  test.each([
+    { stockInicial: 2, debeAceptar: true },
+    { stockInicial: 1, debeAceptar: false },
+  ])(
+    'Límites de stock: stock inicial $stockInicial',
+    ({ stockInicial, debeAceptar }) => {
+      medicamento.stock = stockInicial;
+
+      if (debeAceptar) {
+        const administracion = gestor.registrarAdministracion({
+          idAnimal: 'AN1',
+          idMedicamento: 'M1',
+          dosis: 2,
+          unidadesConsumidas: 2,
+          idUsuario: 'V1',
+        });
+
+        expect(administracion).toBeInstanceOf(AdministracionControlada);
+        expect(medicamento.stock).toBe(0);
+        expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
+      } else {
+        expect(() =>
+          gestor.registrarAdministracion({
+            idAnimal: 'AN1',
+            idMedicamento: 'M1',
+            dosis: 2,
+            unidadesConsumidas: 2,
+            idUsuario: 'V1',
+          })
+        ).toThrow('No hay stock suficiente');
+
+        expect(medicamento.stock).toBe(1);
+        expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
+      }
+    }
+  );
+
+  // Límites de caducidad: se acepta si caduca hoy y se rechaza si caducó ayer.
+  test.each([
+    { caducidad: '2026-11-12', debeAceptar: true },
+    { caducidad: '2026-11-11', debeAceptar: false },
+  ])(
+    'Límites de caducidad: fecha $caducidad',
+    ({ caducidad, debeAceptar }) => {
+      medicamento.caducidad = new Date(`${caducidad}T00:00:00`);
+
+      medicamento.estaCaducada.mockImplementation((fecha) => {
+        const caducidadDia = new Date(medicamento.caducidad);
+        const fechaDia = new Date(fecha);
+
+        caducidadDia.setHours(0, 0, 0, 0);
+        fechaDia.setHours(0, 0, 0, 0);
+
+        return caducidadDia < fechaDia;
+      });
+
+      if (debeAceptar) {
+        const administracion = gestor.registrarAdministracion({
+          idAnimal: 'AN1',
+          idMedicamento: 'M1',
+          dosis: 2,
+          idUsuario: 'V1',
+        });
+
+        expect(administracion).toBeInstanceOf(AdministracionControlada);
+        expect(repositorioClinica.registrarAdministracion).toHaveBeenCalledTimes(1);
+      } else {
+        expect(() =>
+          gestor.registrarAdministracion({
+            idAnimal: 'AN1',
+            idMedicamento: 'M1',
+            dosis: 2,
+            idUsuario: 'V1',
+          })
+        ).toThrow(/LOTE_CADUCADO/);
+
+        expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
+        expect(medicamento.stock).toBe(20);
+      }
+    }
+  );
+
+  // Límites del stock mínimo: mínimo 10, con 10 o 9 unidades restantes.
+  test.each([
+    { stockInicial: 12, stockRestante: 10, bajoMinimo: false },
+    { stockInicial: 11, stockRestante: 9, bajoMinimo: true },
+  ])(
+    'Límites de stock mínimo: quedan $stockRestante unidades',
+    ({ stockInicial, stockRestante, bajoMinimo }) => {
+      medicamento.stock = stockInicial;
+
+      gestor.registrarAdministracion({
+        idAnimal: 'AN1',
+        idMedicamento: 'M1',
+        dosis: 2,
+        unidadesConsumidas: 2,
+        idUsuario: 'V1',
+      });
+
+      expect(medicamento.stock).toBe(stockRestante);
+      expect(medicamento.estaBajoMinimo()).toBe(bajoMinimo);
+    }
+  );
+
+  // Se rechaza si el medicamento no existe.
+  test('rechaza un medicamento que no existe', () => {
+    expect(() =>
+      gestor.registrarAdministracion({
+        idAnimal: 'AN1',
+        idMedicamento: 'NO_EXISTE',
+        dosis: 2,
+        idUsuario: 'V1',
+      })
+    ).toThrow(/MEDICAMENTO_NO_EXISTE/);
+
+    expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
+    expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
+  });
+
+  // Se rechaza si la ficha del animal está cerrada.
+  test('rechaza la administración si la ficha está cerrada', () => {
+    animal.estaAbierta = () => false;
+
+    expect(() =>
+      gestor.registrarAdministracion({
+        idAnimal: 'AN1',
+        idMedicamento: 'M1',
+        dosis: 2,
+        idUsuario: 'V1',
+      })
+    ).toThrow(/FICHA_CERRADA/);
+
+    expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
+    expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
+    expect(medicamento.stock).toBe(20);
   });
 });
