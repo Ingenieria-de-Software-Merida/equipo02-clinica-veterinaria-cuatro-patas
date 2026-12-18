@@ -314,13 +314,25 @@ Estructura del código:
 
 | Prueba | Tipo | Criterio que comprueba |
 |---|---|---|
-| `HU-01 CA1 · una consulta a las 10:00 ocupa de 10:00 a 10:20` | Unitaria | HU-01 CA1 |
-| `HU-01 CA1 · otra consulta a las %s: aceptada = %s` (10:20 sí, 10:19 no) | Unitaria | HU-01 CA1 |
-| `HU-01 CA1 · responde 201 con la cita de 10:00 a 10:20` | HTTP | HU-01 CA1 |
-| `HU-01 CA2 · rechaza la cirugía con el quirófano ocupado y propone las 11:00` | Unitaria | HU-01 CA2 |
-| `HU-01 CA2 · responde 409 con el siguiente hueco` | HTTP | HU-01 CA2 |
-| `HU-01 CA3 · nunca asigna un hurón a un veterinario sin exóticos` | Unitaria | HU-01 CA3 |
-| `HU-01 CA3 · responde 400 si no hay veterinario de exóticos` | HTTP | HU-01 CA3 |
+| `HU-01 CA1 · una consulta a las 10:00 ocupa de 10:00 a 10:20` | Unitaria (Cita) | HU-01 CA1 |
+| `HU-01 RN-12 · una cita de tipo %s (duración indicada: %s) dura %i minutos` (consulta 20, vacunación 15, cirugía la indicada) | Unitaria (Cita) | HU-01 CA1 |
+| `HU-01 RN-11 · una consulta a las %s frente a otra de 10:00 a 10:20: se solapan = %s` (9:40, 9:41, 10:00, 10:19, 10:20) | Unitaria (Cita) | HU-01 CA1 |
+| `HU-01 RN-11 · con vet-1 citado de 10:00 a 10:20, una consulta de %s a las %s: %s` | Unitaria (RepositorioCitas) | HU-01 CA1 |
+| `HU-01 CA1 · registra la consulta de 10:00 a 10:20 con un veterinario libre` | Unitaria (GestorCitas) | HU-01 CA1 |
+| `HU-01 RN-11 · con un solo veterinario citado de 10:00 a 10:20, una consulta a las %s: %i` (10:19 → 409, 10:20 → 201) | Unitaria (GestorCitas) | HU-01 CA1 |
+| `HU-01 CA1 · responde 201 con la consulta de 10:00 a 10:20` | HTTP | HU-01 CA1 |
+| `HU-01 RN-02 · con el quirófano ocupado de 9:00 a 11:00, una cita de tipo %s a las %s: %s` | Unitaria (RepositorioCitas) | HU-01 CA2 |
+| `HU-01 CA2 · con el quirófano ocupado de 9:00 a 11:00 propone las 11:00` | Unitaria (GestorCitas) | HU-01 CA2 |
+| `HU-01 CA2 · el hueco propuesto tiene libres el quirófano y también el veterinario` | Unitaria (GestorCitas) | HU-01 CA2 |
+| `HU-01 RN-02 · con el quirófano ocupado de 9:00 a 11:00, una cirugía de 60 min a las %s se acepta` (8:00 y 11:00) | Unitaria (GestorCitas) | HU-01 CA2 |
+| `HU-01 CA2 · responde 409 con el siguiente hueco si el quirófano está ocupado` | HTTP | HU-01 CA2 |
+| `HU-01 CA3 · el hurón es un animal exótico` | Unitaria (Animal) | HU-01 CA3 |
+| `HU-01 CA3 · un hurón se cita con el veterinario de exóticos y nunca con otro` | Unitaria (GestorCitas) | HU-01 CA3 |
+| `HU-01 CA3 · un hurón sin veterinario de exóticos se rechaza con 400` | Unitaria (GestorCitas) | HU-01 CA3 |
+| `HU-01 CA3 · responde 201 con el hurón citado con el veterinario de exóticos` | HTTP | HU-01 CA3 |
+| `HU-01 CA3 · responde 400 si no hay veterinario de exóticos para el hurón` | HTTP | HU-01 CA3 |
+| `HU-01 · inválida · %s se rechaza con 400` (tipo, origen y fecha de inicio) y `HU-01 · inválida · un animal que no existe / con la ficha cerrada` | Unitaria (GestorCitas) | HU-01 |
+| `HU-01 · responde 404 si el animal no existe`, `… 401 sin la cabecera x-usuario`, `… 403 si quien registra la cita es un veterinario` | HTTP | HU-01 |
 | `HU-07 CA1 · pide confirmación si la dosis no coincide con la prescrita` | Unitaria | HU-07 CA1 |
 | `HU-07 CA1 · responde 409 con la dosis prescrita` | HTTP | HU-07 CA1 |
 | `HU-07 CA2 · registra la administración y el stock pasa de 20 a 18` | Unitaria | HU-07 CA2 |
@@ -355,10 +367,9 @@ Con `npm start`, el backend arranca con estos datos. Las pruebas no los usan: ca
 | Colección | Qué contiene | Historia que lo usa |
 |---|---|---|
 | `usuarios` | `aux-1` (AUXILIAR); `vet-1` (VETERINARIO, sin especialidades); `vet-2` (VETERINARIO, exóticos); `vet-3` (VETERINARIO, jefe) | Todas |
-| `propietarios` | `prop-1` Ana, plan al día; `prop-2` Bruno, sin plan; `prop-3` Carla, plan al día | HU-12 |
-| `animales` | `luna`, perra de Ana; `kiwi`, hurón de Bruno; `nala`, gata de Bruno en custodia compartida con Carla; `toby`, perro con la ficha cerrada; y siete animales más, ingresados en los boxes | Todas |
+| `animales` | `luna`, perra de Ana, con un tratamiento en curso de morfina (`med-1`, 2 ml); `kiwi`, hurón de Bruno; `nala`, gata de Bruno en custodia compartida con Carla; `toby`, perro con la ficha cerrada; y `rex`, `coco`, `max`, `bimba`, `lola`, `thor` y `simba`, ingresados en los boxes 1 a 7 | Todas |
+| `animales` · propietarios | Cada animal lleva su propietario responsable y, si la hay, la custodia compartida: `prop-1` Ana, `prop-2` Bruno, `prop-3` Carla | HU-12 |
 | `horario` | De 9:00 a 20:00 | HU-01 |
 | `citas` | Una cirugía de `vet-3` el 20/11/2026 de 9:00 a 11:00 (quirófano ocupado) | HU-01: peticiones de `POST /citas` |
 | `hospitalizaciones` | Boxes 1 a 7 ocupados; el 8, libre | HU-06: peticiones de `POST /hospitalizaciones` |
-| `medicamentos` | `med-1` morfina, lote L-24A, controlado, caduca el 31/12/2026, stock 20, mínimo 10; `med-2` morfina, lote L-23Z, caducado el 31/10/2026, stock 5 | HU-07: peticiones de `POST /administraciones` |
-| `historial` | `e-1` tratamiento en curso de morfina, 2 ml, para Luna; `e-2` vacuna de 40 € y `e-3` consulta de 40 € de Luna, sin facturar; `e-4` vacuna de 40 € de Nala, sin facturar | HU-07 (prescripción) y HU-12: peticiones de `POST /facturas` |
+| `medicamentos` | `med-1` morfina, lote L-24A, controlado, caduca el 31/12/2026, stock 20, mínimo 10; `med-2` morfina, lote L-23Z, controlado, caducado el 31/10/2026, stock 5, mínimo 10 | HU-07: peticiones de `POST /administraciones` |
