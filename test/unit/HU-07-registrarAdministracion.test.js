@@ -114,7 +114,9 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
         dosis: 5,
         idUsuario: 'V1',
       })
-    ).toThrow(/DOSIS_NO_COINCIDE/);
+    ).toThrow(
+  'La dosis indicada (5 ml) no coincide con la prescrita (2 ml) para Luna: hay que confirmarla'
+);
 
     expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
     expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
