@@ -1,0 +1,51 @@
+# Dueños del código (tarea común «CODEOWNERS»).
+# GitHub pide la revisión del dueño cuando una pull request toca sus ficheros.
+# Si varias líneas coinciden con un fichero, manda la última.
+
+# Por defecto, cualquiera de los tres.
+*                                                   @rvicentev @jnietoi-eng @andresgarciaclaro
+
+# Piezas comunes: las revisa cualquiera de los tres.
+/src/app.js                                         @rvicentev @jnietoi-eng @andresgarciaclaro
+/src/server.js                                      @rvicentev @jnietoi-eng @andresgarciaclaro
+/data/preloaded.json                                @rvicentev @jnietoi-eng @andresgarciaclaro
+/README.md                                          @rvicentev @jnietoi-eng @andresgarciaclaro
+/.github/                                           @rvicentev
+
+# Clases compartidas (SDD 2.2): las revisa quien las hizo.
+/src/domain/Animal.js                               @andresgarciaclaro
+/src/domain/EspecieExotica.js                       @andresgarciaclaro
+/src/domain/Propietario.js                          @andresgarciaclaro
+/src/domain/VacunaPrevista.js                       @andresgarciaclaro
+/src/repositories/RepositorioAnimales.js            @andresgarciaclaro
+/src/domain/Usuario.js                              @andresgarciaclaro
+/src/services/ControlAcceso.js                      @andresgarciaclaro
+/src/http/acceso.js                                 @andresgarciaclaro
+/src/errors.js                                      @andresgarciaclaro
+/src/services/GestorAtencion.js                     @jnietoi-eng @andresgarciaclaro
+
+# HU-01 · Registrar cita.
+/src/domain/Cita.js                                 @rvicentev
+/src/repositories/RepositorioCitas.js               @rvicentev
+/src/services/GestorCitas.js                        @rvicentev
+/src/http/citaRoutes.js                             @rvicentev
+/test/unit/HU-01-*                                  @rvicentev
+/test/http/HU-01-*                                  @rvicentev
+/docs/HU-01-especificacion.md                       @rvicentev
+
+# HU-06 · Ingresar un animal en un box libre.
+/src/domain/Hospitalizacion.js                      @jnietoi-eng
+/src/repositories/RepositorioHospitalizaciones.js   @jnietoi-eng
+/src/http/hospitalizacionRoutes.js                  @jnietoi-eng
+/test/unit/HU-06-*                                  @jnietoi-eng
+/test/http/HU-06-*                                  @jnietoi-eng
+/docs/HU-06-especificacion.md                       @jnietoi-eng
+
+# HU-07 · Confirmar animal y dosis antes de administrar.
+/src/domain/Medicamento.js                          @andresgarciaclaro
+/src/domain/AdministracionControlada.js             @andresgarciaclaro
+/src/repositories/RepositorioClinica.js             @andresgarciaclaro
+/src/http/AdministracionRoutes.js                   @andresgarciaclaro
+/test/unit/HU-07-*                                  @andresgarciaclaro
+/test/http/HU-07-*                                  @andresgarciaclaro
+/docs/HU-07-especificacion.md                       @andresgarciaclaro
