@@ -3,37 +3,66 @@ const request = require('supertest');
 const { createApp } = require('../../src/app');
 const { Usuario, PERFILES } = require('../../src/domain/Usuario');
 const { ControlAcceso } = require('../../src/services/ControlAcceso');
-const { InMemoryRepository } = require('../../src/repositories/InMemoryRepository');
+const { RepositorioAnimales } = require('../../src/repositories/RepositorioAnimales');
 const { RepositorioClinica } = require('../../src/repositories/RepositorioClinica');
 const { Medicamento } = require('../../src/domain/Medicamento');
+const { Animal } = require('../../src/domain/Animal');
+const { Propietario, CANALES_AVISO } = require('../../src/domain/Propietario');
+const { EntradaHistorial } = require('../../src/domain/EntradaHistorial');
 const { fixedClock } = require('../../src/clock');
 
 const AHORA = '2026-12-21T10:00:00Z';
 
-function buildApp({ caducidad = '2026-12-31', dosis = 2 } = {}) {
-  const veterinario = new Usuario({
+function buildApp({
+  caducidad = '2026-12-31',
+  dosis = 2,
+  perfil = PERFILES.VETERINARIO,
+  stock = 20,
+} = {}) {
+  const usuario = new Usuario({
     id: 'vet-1',
-    nombre: 'Veterinario de prueba',
-    login: 'vet1',
+    nombre: 'Usuario de prueba',
+    login: 'usuario1',
     hashClave: 'hash-prueba',
-    perfil: PERFILES.VETERINARIO,
+    perfil,
   });
 
-  const controlAcceso = new ControlAcceso([veterinario]);
+  const controlAcceso = new ControlAcceso([usuario]);
 
-  const animal = {
+  const propietario = new Propietario({
+    id: 'prop-1',
+    nombre: 'Propietario de Luna',
+    telefono: '600123456',
+    canalAviso: CANALES_AVISO.LLAMADA,
+  });
+
+  const tratamiento = new EntradaHistorial({
+    id: 'entrada-1',
+    idAnimal: 'luna',
+    idVeterinario: 'vet-1',
+    tipo: 'TRATAMIENTO',
+    fecha: AHORA,
+    descripcion: 'Tratamiento con morfina',
+    idMedicamento: 'med-1',
+    dosis,
+    enCurso: true,
+    importe: 0,
+  });
+
+  const animal = new Animal({
     id: 'luna',
     nombre: 'Luna',
-    estaAbierta: () => true,
-    tratamientoEnCurso: () => [{
-      idMedicamento: 'med-1',
-      dosis,
-      tipo: 'TRATAMIENTO',
-      estaEnCurso: () => true,
-    }],
-  };
+    especie: 'PERRO',
+    raza: 'Labrador',
+    fechaNacimiento: '2022-01-01',
+    sexo: 'HEMBRA',
+    peso: 20,
+    propietarioResponsable: propietario,
+    historial: [tratamiento],
+  });
 
-  const animales = new InMemoryRepository([animal]);
+  const animales = new RepositorioAnimales();
+  animales.guardar(animal);
 
   const medicamento = new Medicamento({
     id: 'med-1',
@@ -41,7 +70,7 @@ function buildApp({ caducidad = '2026-12-31', dosis = 2 } = {}) {
     usoControlado: true,
     lote: 'L-24A',
     caducidad,
-    stock: 20,
+    stock,
     stockMinimo: 10,
   });
 
@@ -112,10 +141,24 @@ describe('HU-07 · POST /administraciones', () => {
     expect(response.body.fechaHora).toBe('2026-12-21T10:00:00.000Z');
   });
 
-  test('CA3 · rechaza un lote caducado', async () => {
-    const app = buildApp({ caducidad: '2026-10-31' });
+  test('CA2 · devuelve bajoMinimo true cuando el stock restante es inferior a 10', async () => {
+    const response = await request(buildApp({ stock: 11 }))
+      .post('/administraciones')
+      .set('x-usuario', 'vet-1')
+      .send({
+        idAnimal: 'luna',
+        idMedicamento: 'med-1',
+        dosis: 2,
+        unidadesConsumidas: 2,
+      });
 
-    const response = await request(app)
+    expect(response.status).toBe(201);
+    expect(response.body.stockRestante).toBe(9);
+    expect(response.body.bajoMinimo).toBe(true);
+  });
+
+  test('CA3 · rechaza un lote caducado', async () => {
+    const response = await request(buildApp({ caducidad: '2026-10-31' }))
       .post('/administraciones')
       .set('x-usuario', 'vet-1')
       .send({
@@ -126,5 +169,19 @@ describe('HU-07 · POST /administraciones', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.reason).toBe('LOTE_CADUCADO');
+  });
+
+  test('Devuelve 403 si un auxiliar intenta registrar una administración', async () => {
+    const response = await request(buildApp({ perfil: PERFILES.AUXILIAR }))
+      .post('/administraciones')
+      .set('x-usuario', 'vet-1')
+      .send({
+        idAnimal: 'luna',
+        idMedicamento: 'med-1',
+        dosis: 2,
+      });
+
+    expect(response.status).toBe(403);
+    expect(response.body.reason).toBeTruthy();
   });
 });
