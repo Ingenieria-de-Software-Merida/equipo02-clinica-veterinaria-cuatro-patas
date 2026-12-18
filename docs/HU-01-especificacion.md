@@ -1,6 +1,6 @@
 # HU-01 · Registrar cita en un hueco libre del veterinario adecuado
 
-**Caso de uso:** CU-01 · **Prioridad:** Must · **Puesto:** 1 · **Responsable:** Rodrigo Vicente Valmorisco
+**Caso de uso:** CU-01 · **Prioridad:** Must · **Puesto:** 1 · **Responsable:** Rodrigo Vicente
 
 ## Historia
 
@@ -43,6 +43,17 @@ Orden de las comprobaciones (secuencia 1): permiso → animal → ficha abierta 
 - **Horario de la clínica.** Hace falta para proponer un hueco y no está en el SRS ni en el SDD. Se fija en `data/preloaded.json`: de 9:00 a 20:00.
 - **Veterinario asignado.** Si hay varios libres y aptos, se asigna el de id menor, para que el resultado sea siempre el mismo.
 - **CA3.** La operación no recibe el veterinario: «no lo ofrece como opción» significa que nunca se asigna un veterinario que no puede atender la especie.
+- **Cómo se busca el siguiente hueco.** De 5 en 5 minutos desde la hora pedida, el mismo día y sin salir del horario; si no queda ninguno, el rechazo termina con «No queda ningún hueco libre ese día». SIN_HUECO también lo propone.
+- **El hurón es exótico.** Se añade a `EspecieExotica.js`, que solo tenía iguana, serpiente y tortuga.
+- **Entradas con formato incorrecto (400).** Tipo de cita, origen o fecha de inicio no válidos: TIPO_NO_VALIDO, ORIGEN_NO_VALIDO e INICIO_NO_VALIDO. Se comprueban antes que el animal.
+- **Permisos.** Solo el auxiliar registra citas; lo comprueba el middleware de acceso de la ruta (401 sin `x-usuario`, 403 con otro perfil), no el gestor.
+
+### Diferencias con el SDD 2.4
+
+- `Cita.duracionPara(tipo, duracion)` es un método nuevo de Cita: da la duración de RN-12 o `null` si una cirugía no la trae.
+- `RepositorioCitas.guardar(cita)` devuelve el resultado (CREADA, OCUPADA o QUIROFANO_OCUPADO) en lugar de lanzar el error, como el repositorio del tutorial; el gestor lo convierte en el rechazo.
+- `RepositorioCitas.veterinarioLibre(idsCandidatos, cita)` recibe los veterinarios ya filtrados por especie, en lugar de la especie; SIN_ESPECIALISTA lo decide el gestor.
+- `RepositorioCitas.quirofanoLibre(cita)` es nuevo: lo usa la búsqueda del siguiente hueco.
 
 ## Endpoint
 
