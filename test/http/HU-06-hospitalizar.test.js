@@ -2,10 +2,32 @@ const request = require('supertest');
 const { createApp } = require('../../src/app');
 const Hospitalizacion = require('../../src/domain/Hospitalizacion');
 const RepositorioHospitalizaciones = require('../../src/repositories/RepositorioHospitalizaciones');
-const { InMemoryRepository } = require('../../src/repositories/InMemoryRepository');
+const { RepositorioAnimales } = require('../../src/repositories/RepositorioAnimales');
+const { Animal, ESTADOS_FICHA } = require('../../src/domain/Animal');
 const { fixedClock } = require('../../src/clock');
 
 const AHORA = '2026-12-10T10:00:00Z';
+
+function crearAnimal({ id, estadoFicha = ESTADOS_FICHA.ABIERTA }) {
+  return new Animal({
+    id,
+    nombre: id,
+    especie: 'Perro',
+    raza: 'Mestizo',
+    fechaNacimiento: '2020-01-01',
+    sexo: 'Hembra',
+    peso: 10,
+    estadoFicha,
+    propietarioResponsable: { id: `prop-${id}`, nombre: 'Ana' },
+  });
+}
+
+function crearAnimales() {
+  const animales = new RepositorioAnimales();
+  animales.guardar(crearAnimal({ id: 'luna' }));
+  animales.guardar(crearAnimal({ id: 'toby', estadoFicha: ESTADOS_FICHA.CERRADA }));
+  return animales;
+}
 
 function buildApp(boxesOcupados = 0) {
   const hospitalizaciones = new RepositorioHospitalizaciones();
@@ -15,10 +37,7 @@ function buildApp(boxesOcupados = 0) {
     }));
   }
   return createApp({
-      animales: new InMemoryRepository([
-        { id: 'luna', estaAbierta: () => true },
-        { id: 'toby', estaAbierta: () => false },
-  ]),
+    animales: crearAnimales(),
     hospitalizaciones,
     clock: fixedClock(AHORA),
   });

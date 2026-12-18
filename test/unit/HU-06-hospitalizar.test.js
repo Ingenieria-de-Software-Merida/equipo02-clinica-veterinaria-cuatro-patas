@@ -1,6 +1,7 @@
 const Hospitalizacion = require('../../src/domain/Hospitalizacion');
 const RepositorioHospitalizaciones = require('../../src/repositories/RepositorioHospitalizaciones');
-const { InMemoryRepository } = require('../../src/repositories/InMemoryRepository');
+const { RepositorioAnimales } = require('../../src/repositories/RepositorioAnimales');
+const { Animal, ESTADOS_FICHA } = require('../../src/domain/Animal');
 const { GestorAtencion } = require('../../src/services/GestorAtencion');
 const { fixedClock } = require('../../src/clock');
 
@@ -8,7 +9,23 @@ const AHORA = new Date('2026-12-10T10:00:00Z');
 
 describe('HU-06 · Hospitalizar (servicio)', () => {
   function animal({ id, abierta = true }) {
-    return { id, estaAbierta: () => abierta };
+    return new Animal({
+      id,
+      nombre: id,
+      especie: 'Perro',
+      raza: 'Mestizo',
+      fechaNacimiento: '2020-01-01',
+      sexo: 'Hembra',
+      peso: 10,
+      estadoFicha: abierta ? ESTADOS_FICHA.ABIERTA : ESTADOS_FICHA.CERRADA,
+      propietarioResponsable: { id: `prop-${id}`, nombre: 'Ana' },
+    });
+  }
+
+  function repositorioDe(animales) {
+    const repositorio = new RepositorioAnimales();
+    animales.forEach((a) => repositorio.guardar(a));
+    return repositorio;
   }
 
   function setUp({ animales = [animal({ id: 'luna' })], boxesOcupados = 0 } = {}) {
@@ -19,7 +36,7 @@ describe('HU-06 · Hospitalizar (servicio)', () => {
       }));
     }
     const gestor = new GestorAtencion({
-      animales: new InMemoryRepository(animales), hospitalizaciones, clock: fixedClock(AHORA),
+      animales: repositorioDe(animales), hospitalizaciones, clock: fixedClock(AHORA),
     });
     return { gestor, hospitalizaciones };
   }
