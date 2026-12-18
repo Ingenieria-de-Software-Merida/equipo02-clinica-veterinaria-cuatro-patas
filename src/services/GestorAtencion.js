@@ -33,10 +33,7 @@ class GestorAtencion {
    * en ese orden. Si rechaza, no guarda nada.
    */
   hospitalizar({ idAnimal }) {
-    const animal = this.animales.findById(idAnimal);
-    if (!animal) {
-      rechazar(ERRORES.ANIMAL_NO_EXISTE);
-    }
+    const animal = this.buscarAnimal(idAnimal);
     if (!animal.estaAbierta()) {
       rechazar(ERRORES.FICHA_CERRADA);
     }
@@ -57,6 +54,21 @@ class GestorAtencion {
     }
 
     return hospitalizacion;
+  }
+
+  /**
+   * Busca el animal en RepositorioAnimales. Si no existe, el repositorio lanza un error
+   * con el código ANIMAL_NO_EXISTE, que aquí se convierte en el rechazo 404 del SDD 2.4.
+   */
+  buscarAnimal(idAnimal) {
+    try {
+      return this.animales.buscarPorId(idAnimal);
+    } catch (error) {
+      if (error.code === ERRORES.ANIMAL_NO_EXISTE.code) {
+        rechazar(ERRORES.ANIMAL_NO_EXISTE);
+      }
+      throw error;
+    }
   }
 
   /**
