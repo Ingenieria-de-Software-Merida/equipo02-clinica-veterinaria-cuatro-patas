@@ -1,14 +1,16 @@
 const express = require('express');
+const { crearMiddlewareAcceso } = require('./acceso');
 
 /**
  * Rutas de la HU-06 (SDD 5.3). No tienen reglas: pasan la petición al servicio y
  * responden con lo que devuelve. Si el servicio lanza un BusinessRuleError, createApp
- * responde con su código y su motivo.
+ * responde con su código y su motivo. Solo un veterinario puede hospitalizar (401 sin
+ * x-usuario, 403 con otro perfil).
  */
-function crearRutasHospitalizacion(gestor) {
+function crearRutasHospitalizacion(gestor, controlAcceso) {
   const rutas = express.Router();
 
-  rutas.post('/', (req, res) => {
+  rutas.post('/', crearMiddlewareAcceso(controlAcceso, 'POST /hospitalizaciones'), (req, res) => {
     const hospitalizacion = gestor.hospitalizar(req.body);
     res.status(201).json({
       idHospitalizacion: hospitalizacion.id,

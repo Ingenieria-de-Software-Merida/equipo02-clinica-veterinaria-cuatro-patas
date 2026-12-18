@@ -48,7 +48,7 @@ function createApp(dependencies = {}) {
     hospitalizaciones: dependencies.hospitalizaciones,
     clock: dependencies.clock,
   });
-  app.use('/hospitalizaciones', crearRutasHospitalizacion(gestorAtencion));
+  app.use('/hospitalizaciones', crearRutasHospitalizacion(gestorAtencion, dependencies.controlAcceso));
 
   // HU-07 · Confirmar animal y dosis antes de administrar.
   const gestorAdministracion = new GestorAtencion({
