@@ -1,5 +1,7 @@
 const { BusinessRuleError } = require('../domain/BusinessRuleError');
-const { Cita, TipoCita, formatear } = require('../domain/Cita');
+const {
+  Cita, TipoCita, OrigenCita, formatear,
+} = require('../domain/Cita');
 const { PERFILES } = require('../domain/Usuario');
 const { ERRORES } = require('../errors');
 const { ResultadoGuardar } = require('../repositories/RepositorioCitas');
@@ -114,11 +116,23 @@ class GestorCitas {
    * @param {number} [peticion.duracion] Minutos; solo en una cirugía.
    * @param {string} peticion.origen TELEFONO, WEB o MOSTRADOR.
    * @returns {Cita} La cita guardada, con su veterinario y su franja.
-   * @throws {BusinessRuleError} ANIMAL_NO_EXISTE (404), FICHA_CERRADA (409),
+   * @throws {BusinessRuleError} TIPO_NO_VALIDO, ORIGEN_NO_VALIDO o INICIO_NO_VALIDO (400),
+   *   ANIMAL_NO_EXISTE (404), FICHA_CERRADA (409),
    *   DURACION_REQUERIDA (400), SIN_ESPECIALISTA (400), SIN_HUECO (409),
    *   QUIROFANO_OCUPADO (409) u OCUPADA (409), en ese orden. Si rechaza, no guarda nada.
    */
   registrarCita({ idAnimal, tipo, inicio, duracion, origen }) {
+    if (!Object.values(TipoCita).includes(tipo)) {
+      rechazar(ERRORES.TIPO_NO_VALIDO);
+    }
+    if (!Object.values(OrigenCita).includes(origen)) {
+      rechazar(ERRORES.ORIGEN_NO_VALIDO);
+    }
+    if (typeof inicio !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(inicio)
+      || Number.isNaN(new Date(inicio).getTime())) {
+      rechazar(ERRORES.INICIO_NO_VALIDO);
+    }
+
     const animal = this.buscarAnimal(idAnimal);
     if (!animal.estaAbierta()) {
       rechazar(ERRORES.FICHA_CERRADA);

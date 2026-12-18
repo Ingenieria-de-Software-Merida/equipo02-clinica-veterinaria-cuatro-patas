@@ -376,4 +376,46 @@ describe('HU-01 · Registrar cita (servicio)', () => {
 
     expect(error.message).toBe('No hay ningún veterinario libre en esa franja. No queda ningún hueco libre ese día');
   });
+
+  // 7. Valores límite en el gestor y entradas con formato incorrecto (400).
+  test.each([
+    ['10:19', 409],
+    ['10:20', 201],
+  ])('HU-01 RN-11 · con un solo veterinario citado de 10:00 a 10:20, una consulta a las %s: %i', (hora, codigo) => {
+    const { gestor } = setUp({ usuarios: [VET_GENERAL], citasIniciales: [{ ...peticion(), idVeterinario: 'vet-1' }] });
+
+    const registrar = () => gestor.registrarCita(peticion({ inicio: `2026-11-20T${hora}:00` }));
+
+    if (codigo === 201) {
+      expect(registrar().inicio).toBe(`2026-11-20T${hora}:00`);
+    } else {
+      expect(errorDe(registrar).status).toBe(codigo);
+    }
+  });
+
+  test.each([
+    ['08:00'],
+    ['11:00'],
+  ])('HU-01 RN-02 · con el quirófano ocupado de 9:00 a 11:00, una cirugía de 60 min a las %s se acepta', (hora) => {
+    const { gestor } = setUp({ usuarios: [VET_GENERAL], citasIniciales: [CIRUGIA_DE_9_A_11] });
+
+    const cita = gestor.registrarCita(peticion({ tipo: TipoCita.CIRUGIA, duracion: 60, inicio: `2026-11-20T${hora}:00` }));
+
+    expect(cita.usaQuirofano()).toBe(true);
+  });
+
+  test.each([
+    ['un tipo de cita que no existe', { tipo: 'PELUQUERIA' }, 'El tipo de cita no es válido'],
+    ['un origen que no existe', { origen: 'CORREO' }, 'El origen de la cita no es válido'],
+    ['una fecha de inicio mal escrita', { inicio: '20/11/2026 10:00' }, 'La fecha de inicio no es válida'],
+    ['una cita sin fecha de inicio', { inicio: undefined }, 'La fecha de inicio no es válida'],
+  ])('HU-01 · inválida · %s se rechaza con 400', (_caso, cambios, motivo) => {
+    const { gestor, citas } = setUp();
+
+    const error = errorDe(() => gestor.registrarCita(peticion(cambios)));
+
+    expect(error.status).toBe(400);
+    expect(error.message).toBe(motivo);
+    expect(citas.findAll()).toHaveLength(0);
+  });
 });
