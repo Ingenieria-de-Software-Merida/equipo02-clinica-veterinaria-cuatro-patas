@@ -1,10 +1,296 @@
 {
   "rooms": [
-    { "id": 1, "capacity": 4 },
-    { "id": 3, "capacity": 6 }
+    {
+      "id": 1,
+      "capacity": 4
+    },
+    {
+      "id": 3,
+      "capacity": 6
+    }
   ],
   "bookings": [
-    { "id": 1, "room": 1, "user": "g2", "start": "2026-12-08T10:00:00", "end": "2026-12-08T11:00:00", "people": 4, "status": "PENDING_ARRIVAL" },
-    { "id": 2, "room": 3, "user": "g2", "start": "2026-12-09T10:00:00", "end": "2026-12-09T11:00:00", "people": 5, "status": "PENDING_ARRIVAL" }
+    {
+      "id": 1,
+      "room": 1,
+      "user": "g2",
+      "start": "2026-12-08T10:00:00",
+      "end": "2026-12-08T11:00:00",
+      "people": 4,
+      "status": "PENDING_ARRIVAL"
+    },
+    {
+      "id": 2,
+      "room": 3,
+      "user": "g2",
+      "start": "2026-12-09T10:00:00",
+      "end": "2026-12-09T11:00:00",
+      "people": 5,
+      "status": "PENDING_ARRIVAL"
+    }
+  ],
+  "usuarios": [
+    {
+      "id": "aux-1",
+      "nombre": "Marta",
+      "login": "marta",
+      "hashClave": "hash-marta",
+      "perfil": "AUXILIAR"
+    },
+    {
+      "id": "vet-1",
+      "nombre": "Javier",
+      "login": "javier",
+      "hashClave": "hash-javier",
+      "perfil": "VETERINARIO"
+    },
+    {
+      "id": "vet-2",
+      "nombre": "Elena",
+      "login": "elena",
+      "hashClave": "hash-elena",
+      "perfil": "VETERINARIO",
+      "especialidades": [
+        "EXOTICOS"
+      ]
+    },
+    {
+      "id": "vet-3",
+      "nombre": "Pablo",
+      "login": "pablo",
+      "hashClave": "hash-pablo",
+      "perfil": "VETERINARIO",
+      "esJefe": true
+    }
+  ],
+  "animales": [
+    {
+      "id": "luna",
+      "nombre": "Luna",
+      "especie": "Perro",
+      "raza": "Labrador",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 20,
+      "propietarioResponsable": {
+        "id": "prop-1",
+        "nombre": "Ana"
+      },
+      "historial": [
+        {
+          "tipo": "TRATAMIENTO",
+          "estado": "EN_CURSO",
+          "idMedicamento": "med-1",
+          "dosis": 2
+        }
+      ]
+    },
+    {
+      "id": "kiwi",
+      "nombre": "Kiwi",
+      "especie": "Hurón",
+      "raza": "Hurón común",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Macho",
+      "peso": 1,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      }
+    },
+    {
+      "id": "nala",
+      "nombre": "Nala",
+      "especie": "Gato",
+      "raza": "Europeo",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 4,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      },
+      "custodiaCompartida": {
+        "id": "prop-3",
+        "nombre": "Carla"
+      }
+    },
+    {
+      "id": "toby",
+      "nombre": "Toby",
+      "especie": "Perro",
+      "raza": "Beagle",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Macho",
+      "peso": 12,
+      "propietarioResponsable": {
+        "id": "prop-1",
+        "nombre": "Ana"
+      },
+      "estadoFicha": "CERRADA",
+      "fechaCierre": "2026-10-01"
+    },
+    {
+      "id": "rex",
+      "nombre": "Rex",
+      "especie": "Perro",
+      "raza": "Común",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 10,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      }
+    },
+    {
+      "id": "coco",
+      "nombre": "Coco",
+      "especie": "Perro",
+      "raza": "Común",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 10,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      }
+    },
+    {
+      "id": "max",
+      "nombre": "Max",
+      "especie": "Perro",
+      "raza": "Común",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 10,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      }
+    },
+    {
+      "id": "bimba",
+      "nombre": "Bimba",
+      "especie": "Perro",
+      "raza": "Común",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 10,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      }
+    },
+    {
+      "id": "lola",
+      "nombre": "Lola",
+      "especie": "Perro",
+      "raza": "Común",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 10,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      }
+    },
+    {
+      "id": "thor",
+      "nombre": "Thor",
+      "especie": "Perro",
+      "raza": "Común",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 10,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      }
+    },
+    {
+      "id": "simba",
+      "nombre": "Simba",
+      "especie": "Perro",
+      "raza": "Común",
+      "fechaNacimiento": "2021-03-15",
+      "sexo": "Hembra",
+      "peso": 10,
+      "propietarioResponsable": {
+        "id": "prop-2",
+        "nombre": "Bruno"
+      }
+    }
+  ],
+  "horario": {
+    "apertura": "09:00",
+    "cierre": "20:00"
+  },
+  "citas": [
+    {
+      "idAnimal": "rex",
+      "idVeterinario": "vet-3",
+      "tipo": "CIRUGIA",
+      "origen": "MOSTRADOR",
+      "inicio": "2026-11-20T09:00:00",
+      "duracion": 120
+    }
+  ],
+  "hospitalizaciones": [
+    {
+      "idAnimal": "rex",
+      "numeroBox": 1,
+      "fechaIngreso": "2026-12-15"
+    },
+    {
+      "idAnimal": "coco",
+      "numeroBox": 2,
+      "fechaIngreso": "2026-12-15"
+    },
+    {
+      "idAnimal": "max",
+      "numeroBox": 3,
+      "fechaIngreso": "2026-12-15"
+    },
+    {
+      "idAnimal": "bimba",
+      "numeroBox": 4,
+      "fechaIngreso": "2026-12-15"
+    },
+    {
+      "idAnimal": "lola",
+      "numeroBox": 5,
+      "fechaIngreso": "2026-12-15"
+    },
+    {
+      "idAnimal": "thor",
+      "numeroBox": 6,
+      "fechaIngreso": "2026-12-15"
+    },
+    {
+      "idAnimal": "simba",
+      "numeroBox": 7,
+      "fechaIngreso": "2026-12-15"
+    }
+  ],
+  "medicamentos": [
+    {
+      "id": "med-1",
+      "nombre": "Morfina",
+      "usoControlado": true,
+      "lote": "L-24A",
+      "caducidad": "2026-12-31",
+      "stock": 20,
+      "stockMinimo": 10
+    },
+    {
+      "id": "med-2",
+      "nombre": "Morfina",
+      "usoControlado": true,
+      "lote": "L-23Z",
+      "caducidad": "2026-10-31",
+      "stock": 5,
+      "stockMinimo": 10
+    }
   ]
 }
