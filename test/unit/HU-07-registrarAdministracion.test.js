@@ -421,7 +421,7 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
         dosis: 2,
         idUsuario: 'V1',
       })
-    ).toThrow(/FICHA_CERRADA/);
+    ).toThrow('La ficha del animal está cerrada');
 
     expect(repositorioClinica.registrarAdministracion).not.toHaveBeenCalled();
     expect(repositorioClinica.descontarStock).not.toHaveBeenCalled();
