@@ -96,11 +96,11 @@ class Animal {
   }
 
   tratamientoEnCurso() {
-    return this.historial.filter(entrada =>
-      entrada.tipo === 'TRATAMIENTO' &&
-      entrada.estado === 'EN_CURSO'
-    );
-  }
+  return this.historial.filter(entrada =>
+    entrada.tipo === 'TRATAMIENTO' &&
+    entrada.enCurso === true
+  );
+}
 }
 
 module.exports = { Animal, ESTADOS_FICHA };
