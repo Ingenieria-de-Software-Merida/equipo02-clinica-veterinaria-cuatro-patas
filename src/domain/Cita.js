@@ -10,6 +10,15 @@ const TipoCita = Object.freeze({
 });
 
 /**
+ * Canal por el que llega la cita (RN-09).
+ */
+const OrigenCita = Object.freeze({
+  TELEFONO: 'TELEFONO',
+  WEB: 'WEB',
+  MOSTRADOR: 'MOSTRADOR',
+});
+
+/**
  * Estados de una cita (SDD 2.2). La HU-01 solo necesita el estado con el que nace;
  * cancelar (HU-21) y no presentado (HU-22) añadirán los demás.
  */
@@ -97,5 +106,5 @@ class Cita {
 }
 
 module.exports = {
-  Cita, TipoCita, EstadoCita, formatear,
+  Cita, TipoCita, EstadoCita, OrigenCita, formatear,
 };

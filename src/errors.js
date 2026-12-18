@@ -49,6 +49,24 @@ const ERRORES = {
     reason: 'El veterinario ya tiene una cita en esa franja',
   },
 
+  TIPO_NO_VALIDO: {
+    code: 'TIPO_NO_VALIDO',
+    status: 400,
+    reason: 'El tipo de cita no es válido',
+  },
+
+  ORIGEN_NO_VALIDO: {
+    code: 'ORIGEN_NO_VALIDO',
+    status: 400,
+    reason: 'El origen de la cita no es válido',
+  },
+
+  INICIO_NO_VALIDO: {
+    code: 'INICIO_NO_VALIDO',
+    status: 400,
+    reason: 'La fecha de inicio no es válida',
+  },
+
   QUIROFANO_OCUPADO: {
     code: 'QUIROFANO_OCUPADO',
     status: 409,
