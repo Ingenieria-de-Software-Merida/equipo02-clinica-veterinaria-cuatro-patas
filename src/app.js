@@ -7,6 +7,8 @@ const { createRoomBookingRoutes } = require('./http/roomBookingRoutes');
 const { GestorAtencion } = require('./services/GestorAtencion');
 const { crearRutasHospitalizacion } = require('./http/hospitalizacionRoutes');
 const { crearRutasAdministracion } = require('./http/AdministracionRoutes');
+const { GestorCitas } = require('./services/GestorCitas');
+const { crearRutasCitas } = require('./http/citaRoutes');
 /**
  * Crea la aplicación Express sin ponerla en marcha.
  * Así las pruebas HTTP la reciben con sus propios datos y la usan con Supertest
@@ -30,6 +32,14 @@ function createApp(dependencies = {}) {
     policy: new GeneralBookingPolicy({ clock: dependencies.clock }),
   });
   app.use('/room-bookings', createRoomBookingRoutes(roomBookingService));
+
+  // HU-01 · Registrar cita en un hueco libre del veterinario adecuado.
+  const gestorCitas = new GestorCitas({
+    animales: dependencies.animales,
+    usuarios: dependencies.controlAcceso ? dependencies.controlAcceso.usuarios : [],
+    citas: dependencies.citas,
+  });
+  app.use('/citas', crearRutasCitas(gestorCitas, dependencies.controlAcceso));
 
   // HU-06 · Ingresar un animal en un box libre.
   const gestorAtencion = new GestorAtencion({
