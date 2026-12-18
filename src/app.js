@@ -38,6 +38,7 @@ function createApp(dependencies = {}) {
     animales: dependencies.animales,
     usuarios: dependencies.controlAcceso ? dependencies.controlAcceso.usuarios : [],
     citas: dependencies.citas,
+    horario: dependencies.horario,
   });
   app.use('/citas', crearRutasCitas(gestorCitas, dependencies.controlAcceso));
 
