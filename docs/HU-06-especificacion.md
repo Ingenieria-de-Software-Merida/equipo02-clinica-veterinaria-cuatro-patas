@@ -41,34 +41,38 @@ Los boxes se numeran del 1 al 8; un box está ocupado si tiene una hospitalizaci
 
 **Respuesta correcta (201):**
 
-{ "idHospitalizacion": 8, "idAnimal": "luna", "numeroBox": 8, "fechaIngreso": "2026-12-10T10:00:00.000Z" }
+{ "idHospitalizacion": 8, "idAnimal": "luna", "numeroBox": 8, "fechaIngreso": "2026-12-10" }
 
 **Errores:**
 
 | Código | Motivo | Cuándo |
 |---|---|---|
-| 403 | SIN_PERMISO | El usuario no tiene permiso para hospitalizar |
+| 401 | SIN_IDENTIDAD | Falta la cabecera `x-usuario` o no es de ningún usuario |
+| 403 | SIN_PERMISO | El usuario no es veterinario |
 | 404 | ANIMAL_NO_EXISTE | El idAnimal no corresponde a ningún animal |
 | 409 | FICHA_CERRADA | El animal no tiene la ficha abierta |
 | 409 | SIN_BOX_LIBRE | Los 8 boxes están ocupados ("No hay ningún box libre") |
 
-## 7. Pruebas previstas
+## 7. Pruebas
 
-Unitarias (`test/unit/HU-06-ingresar-animal.test.js`):
+Unitarias:
+
+| Archivo | Prueba | Resultado esperado |
+|---|---|---|
+| `test/unit/HU-06-Hospitalizacion.test.js` | Hospitalización válida; sin animal; box fuera de 1 a 8; sin fecha | Se crea o lanza error |
+| `test/unit/HU-06-RepositorioHospitalizaciones.test.js` | 0, 7 y 8 boxes ocupados; guardar en box libre u ocupado | Box 1, box 8, ninguno; `GUARDADA` o `BOX_OCUPADO` |
+| `test/unit/HU-06-hospitalizar.test.js` | `HU-06 CA1 · con 7 boxes ocupados, asigna el box libre y quedan 8 de 8 ocupados` | Box 8 |
+| `test/unit/HU-06-hospitalizar.test.js` | `HU-06 CA2 · con los 8 boxes ocupados, avisa de que no hay box libre y no registra el ingreso` | 409 SIN_BOX_LIBRE |
+| `test/unit/HU-06-hospitalizar.test.js` | `HU-06 · inválida · un animal que no existe se rechaza con 404` / `… con la ficha cerrada se rechaza con 409` | 404 / 409 |
+
+HTTP (`test/http/HU-06-hospitalizar.test.js`):
 
 | Prueba | Resultado esperado |
 |---|---|
-| 7 boxes ocupados | Se asigna el box libre (8) |
-| 8 boxes ocupados | Error SIN_BOX_LIBRE y no se registra |
-| Usuario sin permiso | Error SIN_PERMISO |
-| Animal que no existe | Error ANIMAL_NO_EXISTE |
-| Ficha cerrada | Error FICHA_CERRADA |
-
-HTTP (`test/http/HU-06-ingresar-animal.test.js`):
-
-| Prueba | Resultado esperado |
-|---|---|
-| POST con un box libre | 201 con numeroBox |
-| POST con los 8 boxes ocupados | 409 SIN_BOX_LIBRE |
-| POST sin permiso | 403 SIN_PERMISO |
-| POST con animal inexistente | 404 ANIMAL_NO_EXISTE |
+| `HU-06 CA1 · responde 201 con la hospitalización en el box libre` | 201 con el box 8 |
+| `HU-06 CA2 · responde 409 si los 8 boxes están ocupados` | 409 SIN_BOX_LIBRE |
+| `HU-06 · con 0 boxes ocupados asigna el box 1` | 201 con el box 1 |
+| `HU-06 · responde 404 si el animal no existe` | 404 ANIMAL_NO_EXISTE |
+| `HU-06 · responde 409 si la ficha del animal está cerrada` | 409 FICHA_CERRADA |
+| `HU-06 · responde 401 sin la cabecera x-usuario` | 401 SIN_IDENTIDAD |
+| `HU-06 · responde 403 si quien hospitaliza es un auxiliar` | 403 SIN_PERMISO |

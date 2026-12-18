@@ -241,6 +241,8 @@ Respuesta: `409`
 { "reason": "No hay ningún box libre" }
 ```
 
+Otros rechazos: con `"idAnimal": "fantasma"` responde `404` (`No existe el animal indicado`); con `"idAnimal": "toby"` (ficha cerrada) responde `409` (`La ficha del animal está cerrada`); con `x-usuario: aux-1` responde `403` (solo un veterinario puede hospitalizar) y sin la cabecera `x-usuario`, `401`.
+
 ### `POST /facturas` · HU-12
 
 Petición aceptada (CA1):
@@ -341,10 +343,14 @@ Estructura del código:
 | `HU-07 CA3 · rechaza el lote caducado el 31/10/2026` | Unitaria | HU-07 CA3 |
 | `HU-07 CA3 · lote que caduca %s: aceptado = %s` (hoy sí, ayer no) | Unitaria | HU-07 CA3 |
 | `HU-07 CA3 · responde 400 con el lote caducado` | HTTP | HU-07 CA3 |
-| `HU-06 CA1 · con 7 boxes ocupados asigna el box 8` | Unitaria | HU-06 CA1 |
-| `HU-06 CA1 · responde 201 con el número de box` | HTTP | HU-06 CA1 |
-| `HU-06 CA2 · con los 8 boxes ocupados rechaza el ingreso` | Unitaria | HU-06 CA2 |
-| `HU-06 CA2 · responde 409 sin box libre` | HTTP | HU-06 CA2 |
+| `con todos los boxes libres, el primero libre es el 1`, `con 7 boxes ocupados, el libre es el 8`, `con los 8 boxes ocupados, no hay ninguno libre` | Unitaria (RepositorioHospitalizaciones) | HU-06 CA1, CA2 |
+| `HU-06 CA1 · con 7 boxes ocupados, asigna el box libre y quedan 8 de 8 ocupados` | Unitaria (GestorAtencion) | HU-06 CA1 |
+| `HU-06 CA1 · responde 201 con la hospitalización en el box libre` | HTTP | HU-06 CA1 |
+| `HU-06 · con 0 boxes ocupados asigna el box 1` | HTTP | HU-06 CA1 |
+| `HU-06 CA2 · con los 8 boxes ocupados, avisa de que no hay box libre y no registra el ingreso` | Unitaria (GestorAtencion) | HU-06 CA2 |
+| `HU-06 CA2 · responde 409 si los 8 boxes están ocupados` | HTTP | HU-06 CA2 |
+| `HU-06 · inválida · un animal que no existe se rechaza con 404` / `… con la ficha cerrada se rechaza con 409` | Unitaria (GestorAtencion) | HU-06 |
+| `HU-06 · responde 404 si el animal no existe`, `… 409 si la ficha del animal está cerrada`, `… 401 sin la cabecera x-usuario`, `… 403 si quien hospitaliza es un auxiliar` | HTTP | HU-06 |
 | `HU-12 CA1 · vacuna de 40 € con plan al día: 34,00 € + IVA = 41,14 €` | Unitaria | HU-12 CA1 |
 | `HU-12 CA1 · responde 201 con el descuento aplicado` | HTTP | HU-12 CA1 |
 | `HU-12 CA2 · vacuna de 40 € sin plan al día: 40,00 € + IVA = 48,40 €` | Unitaria | HU-12 CA2 |
