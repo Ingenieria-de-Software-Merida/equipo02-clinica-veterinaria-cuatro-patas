@@ -42,8 +42,17 @@ describe('HU-07 - GestorAtencion.registrarAdministracion', () => {
       ]),
     };
 
+    // El gestor utiliza buscarPorId, igual que el repositorio real.
     animales = {
-      findById: jest.fn((id) => (id === 'AN1' ? animal : null)),
+      buscarPorId: jest.fn((id) => {
+        if (id === 'AN1') {
+          return animal;
+        }
+
+        const error = new Error('El animal no existe');
+        error.code = 'ANIMAL_NO_EXISTE';
+        throw error;
+      }),
     };
 
     medicamento = {

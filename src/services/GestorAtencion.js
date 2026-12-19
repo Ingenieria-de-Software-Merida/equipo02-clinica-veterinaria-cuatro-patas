@@ -90,11 +90,7 @@ class GestorAtencion {
       rechazar(ERRORES.SIN_PERMISO);
     }
 
-    const animal = this.animales.findById(idAnimal);
-
-    if (!animal) {
-      rechazar(ERRORES.ANIMAL_NO_EXISTE);
-    }
+    const animal = this.buscarAnimal(idAnimal);
 
     if (!animal.estaAbierta()) {
       rechazar(ERRORES.FICHA_CERRADA);
