@@ -1,34 +1,4 @@
 {
-  "rooms": [
-    {
-      "id": 1,
-      "capacity": 4
-    },
-    {
-      "id": 3,
-      "capacity": 6
-    }
-  ],
-  "bookings": [
-    {
-      "id": 1,
-      "room": 1,
-      "user": "g2",
-      "start": "2026-12-08T10:00:00",
-      "end": "2026-12-08T11:00:00",
-      "people": 4,
-      "status": "PENDING_ARRIVAL"
-    },
-    {
-      "id": 2,
-      "room": 3,
-      "user": "g2",
-      "start": "2026-12-09T10:00:00",
-      "end": "2026-12-09T11:00:00",
-      "people": 5,
-      "status": "PENDING_ARRIVAL"
-    }
-  ],
   "usuarios": [
     {
       "id": "aux-1",
@@ -78,10 +48,17 @@
       },
       "historial": [
         {
+          "id": "e-1",
+          "idAnimal": "luna",
+          "idVeterinario": "vet-1",
           "tipo": "TRATAMIENTO",
-          "estado": "EN_CURSO",
+          "fecha": "2026-12-15T10:00:00",
+          "descripcion": "Tratamiento con morfina",
           "idMedicamento": "med-1",
-          "dosis": 2
+          "dosis": 2,
+          "pauta": "Cada 12 horas",
+          "enCurso": true,
+          "importe": 0
         }
       ]
     },
