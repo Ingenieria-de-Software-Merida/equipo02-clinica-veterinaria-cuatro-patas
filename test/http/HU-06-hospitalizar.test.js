@@ -104,4 +104,41 @@ describe('HU-06 · POST /hospitalizaciones', () => {
     expect(response.status).toBe(403);
     expect(response.body.reason).toEqual(expect.any(String));
   });
+  describe('HU-06 · entradas inválidas', () => {
+    test('HU-06 · inválida · responde 400 si el cuerpo no trae idAnimal', async () => {
+      const app = buildApp(0);
+      const response = await request(app).post('/hospitalizaciones').set('x-usuario', 'vet-1').send({});
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ reason: 'Falta el animal que se quiere hospitalizar' });
+    });
+
+    test('HU-06 · inválida · responde 400 si la petición no tiene cuerpo', async () => {
+      const response = await request(buildApp(0)).post('/hospitalizaciones').set('x-usuario', 'vet-1');
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ reason: 'Falta el animal que se quiere hospitalizar' });
+    });
+
+    test.each([
+      ['vacío', ''],
+      ['solo espacios', '   '],
+      ['un número', 123],
+      ['nulo', null],
+    ])('HU-06 · inválida · responde 400 si idAnimal es %s', async (_caso, idAnimal) => {
+      const response = await request(buildApp(0)).post('/hospitalizaciones').set('x-usuario', 'vet-1').send({ idAnimal });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ reason: 'Falta el animal que se quiere hospitalizar' });
+    });
+
+    test('HU-06 · inválida · un rechazo por entrada no válida no ocupa ningún box', async () => {
+      const app = buildApp(7);
+      await request(app).post('/hospitalizaciones').set('x-usuario', 'vet-1').send({ idAnimal: '' });
+      const response = await request(app).post('/hospitalizaciones').set('x-usuario', 'vet-1').send({ idAnimal: 'luna' });
+
+      expect(response.status).toBe(201);
+      expect(response.body.numeroBox).toBe(8);
+    });
+  });
 });
