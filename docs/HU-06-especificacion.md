@@ -47,6 +47,7 @@ Los boxes se numeran del 1 al 8; un box está ocupado si tiene una hospitalizaci
 
 | Código | Motivo | Cuándo |
 |---|---|---|
+| 400 | — | Falta `idAnimal` o no es un texto no vacío ("Falta el animal que se quiere hospitalizar") |
 | 401 | SIN_IDENTIDAD | Falta la cabecera `x-usuario` o no es de ningún usuario |
 | 403 | SIN_PERMISO | El usuario no es veterinario |
 | 404 | ANIMAL_NO_EXISTE | El idAnimal no corresponde a ningún animal |
@@ -76,3 +77,6 @@ HTTP (`test/http/HU-06-hospitalizar.test.js`):
 | `HU-06 · responde 409 si la ficha del animal está cerrada` | 409 FICHA_CERRADA |
 | `HU-06 · responde 401 sin la cabecera x-usuario` | 401 SIN_IDENTIDAD |
 | `HU-06 · responde 403 si quien hospitaliza es un auxiliar` | 403 SIN_PERMISO |
+| `HU-06 · inválida · responde 400 si el cuerpo no trae idAnimal` / `… si la petición no tiene cuerpo` | 400 |
+| `HU-06 · inválida · responde 400 si idAnimal es vacío / solo espacios / un número / nulo` | 400 |
+| `HU-06 · inválida · un rechazo por entrada no válida no ocupa ningún box` | 201 con el box 8 en la petición siguiente |
