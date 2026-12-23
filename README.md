@@ -141,6 +141,8 @@ Respuesta: `409`
 
 Otros rechazos: con `"idAnimal": "fantasma"` responde `404` (`No existe el animal indicado`); con `"idAnimal": "toby"` (ficha cerrada) responde `409` (`La ficha del animal está cerrada`); con `x-usuario: aux-1` responde `403` (solo un veterinario puede hospitalizar) y sin la cabecera `x-usuario`, `401`.
 
+Si falta `idAnimal`, está vacío o no es un texto, responde `400` (`Falta el animal que se quiere hospitalizar`).
+
 ## 3. Construir y probar
 
 Requisitos: Node.js 22, que trae npm (<https://nodejs.org/en/download>), y Git.
@@ -203,6 +205,7 @@ Estructura del código:
 | `HU-06 CA2 · responde 409 si los 8 boxes están ocupados` | HTTP | HU-06 CA2 |
 | `HU-06 · inválida · un animal que no existe se rechaza con 404` / `… con la ficha cerrada se rechaza con 409` | Unitaria (GestorAtencion) | HU-06 |
 | `HU-06 · responde 404 si el animal no existe`, `… 409 si la ficha del animal está cerrada`, `… 401 sin la cabecera x-usuario`, `… 403 si quien hospitaliza es un auxiliar` | HTTP | HU-06 |
+| `HU-06 · inválida · responde 400 si el cuerpo no trae idAnimal`, `… si la petición no tiene cuerpo`, `… si idAnimal es %s` | HTTP | HU-06 |
 
 Los nombres son los que tendrán las pruebas al escribirlas; si alguno cambia en el código, se cambia aquí.
 
@@ -211,6 +214,8 @@ Los nombres son los que tendrán las pruebas al escribirlas; si alguno cambia en
 - Ejecución correcta: https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/actions/runs/48767030130
 - Ejecución roja que impidió fusionar (HU-01, la consulta a 25 minutos rompe CA1): https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/actions/runs/48766366356 · pull request https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/pull/58
 - Corrección en verde (la consulta vuelve a 20 minutos, en la misma pull request): https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/actions/runs/48767022558
+- HU-06, ejecución roja: https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/actions/runs/48792749850 · pull request https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/pull/62
+- HU-06, corrección en verde: https://github.com/Ingenieria-de-Software-Merida/equipo02-clinica-veterinaria-cuatro-patas/actions/runs/48793519985
 
 ## 6. Datos precargados
 
